@@ -1,0 +1,6 @@
+{"q": "直方图采样比例的默认值是多少？", "type": "fact", "gold_ids": ["cfg:fe:histogram_sample_ratio"], "gold_answer": "0.1", "leak": false, "id": "q001"}
+{"q": "default_num_rows_per_column_file_block 这个存储参数的默认值是多少？", "type": "fact", "gold_ids": ["cfg:be:default_num_rows_per_column_file_block"], "gold_answer": "默认值是1024。", "leak": true, "id": "q002"}
+{"q": "我碰到一个报错说无法访问未授权的数据库，这个错误码是多少来着？", "type": "error", "gold_ids": ["err:1044"], "gold_answer": "错误码 1044", "leak": false, "id": "q003"}
+{"q": "升级后，普通用户还能把自己有的权限授予别人吗？", "type": "doc", "gold_ids": ["doc:administration/user_privs/privilege_item.md#15"], "gold_answer": "能，但只能用 WITH GRANT OPTION 来授权。", "leak": false, "id": "q004"}
+{"q": "在集群日常负载平稳的情况下，如何估算增加一个复合物化视图对数据导入吞吐量和查询延迟的具体影响数值？", "type": "out_of_scope", "gold_ids": [], "gold_answer": "", "leak": false, "id": "q005"}
+{"q": "当发现 BE 节点磁盘 IO 使用率持续接近饱和但内存仍有富余时，是应该优先扩容磁盘、调整存储策略还是优化查询，基于成本与效果应如何决策？", "type": "out_of_scope", "gold_ids": [], "gold_answer": "", "leak": false, "id": "q006"}
