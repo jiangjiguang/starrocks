@@ -1,6 +1,36 @@
-{"q": "直方图采样比例的默认值是多少？", "type": "fact", "gold_ids": ["cfg:fe:histogram_sample_ratio"], "gold_answer": "0.1", "leak": false, "id": "q001"}
-{"q": "default_num_rows_per_column_file_block 这个存储参数的默认值是多少？", "type": "fact", "gold_ids": ["cfg:be:default_num_rows_per_column_file_block"], "gold_answer": "默认值是1024。", "leak": true, "id": "q002"}
-{"q": "我碰到一个报错说无法访问未授权的数据库，这个错误码是多少来着？", "type": "error", "gold_ids": ["err:1044"], "gold_answer": "错误码 1044", "leak": false, "id": "q003"}
-{"q": "升级后，普通用户还能把自己有的权限授予别人吗？", "type": "doc", "gold_ids": ["doc:administration/user_privs/privilege_item.md#15"], "gold_answer": "能，但只能用 WITH GRANT OPTION 来授权。", "leak": false, "id": "q004"}
-{"q": "在集群日常负载平稳的情况下，如何估算增加一个复合物化视图对数据导入吞吐量和查询延迟的具体影响数值？", "type": "out_of_scope", "gold_ids": [], "gold_answer": "", "leak": false, "id": "q005"}
-{"q": "当发现 BE 节点磁盘 IO 使用率持续接近饱和但内存仍有富余时，是应该优先扩容磁盘、调整存储策略还是优化查询，基于成本与效果应如何决策？", "type": "out_of_scope", "gold_ids": [], "gold_answer": "", "leak": false, "id": "q006"}
+{"q": "直方图采样比例默认是多少来着？", "type": "fact", "gold_ids": ["cfg:fe:histogram_sample_ratio"], "gold_answer": "默认是 0.1", "leak": false, "id": "q001"}
+{"q": "default_num_rows_per_column_file_block 这个参数默认值是多少？", "type": "fact", "gold_ids": ["cfg:be:default_num_rows_per_column_file_block"], "gold_answer": "默认值是 1024。", "leak": true, "id": "q002"}
+{"q": "咱们FE/BE里那个thrift client默认多久重试一次啊？", "type": "fact", "gold_ids": ["cfg:be:thrift_client_retry_interval_ms"], "gold_answer": "默认100毫秒重试一次。", "leak": false, "id": "q003"}
+{"q": "storage_usage_soft_limit_percent 默认值是多少？", "type": "fact", "gold_ids": ["cfg:fe:storage_usage_soft_limit_percent"], "gold_answer": "90", "leak": true, "id": "q004"}
+{"q": "咱们系统里单列下推的谓词数量限制是多少来着？", "type": "fact", "gold_ids": ["cfg:be:max_pushdown_conditions_per_column"], "gold_answer": "默认是1024个，超出就不下推了。", "leak": false, "id": "q005"}
+{"q": "想问下 write_buffer_size 这个参数默认值是多少啊？", "type": "fact", "gold_ids": ["cfg:be:write_buffer_size"], "gold_answer": "默认值是 104857600 字节。", "leak": true, "id": "q006"}
+{"q": "咱们系统里那个控制每块盘 Compaction 最大并发数的参数，默认值是多少来着？", "type": "fact", "gold_ids": ["cfg:be:pindex_major_compaction_limit_per_disk"], "gold_answer": "默认值是 1。", "leak": false, "id": "q007"}
+{"q": "兄弟们，问个参数：base_cumulative_delta_ratio 默认值是多少啊？", "type": "fact", "gold_ids": ["cfg:be:base_cumulative_delta_ratio"], "gold_answer": "默认值是 0.3。", "leak": true, "id": "q008"}
+{"q": "那个行列混存表的功能，默认是开着的还是关着的？", "type": "fact", "gold_ids": ["cfg:fe:enable_experimental_rowstore"], "gold_answer": "默认是关闭的。", "leak": false, "id": "q009"}
+{"q": "问下 replication_min_speed_time_seconds 这个参数默认值多少来着？动态的吗？", "type": "fact", "gold_ids": ["cfg:be:replication_min_speed_time_seconds"], "gold_answer": "默认 300 秒，是动态参数。", "leak": true, "id": "q010"}
+{"q": "我们导入数据到Hadoop集群时需要Yarn配置文件，这些文件默认放在哪里的？", "type": "fact", "gold_ids": ["cfg:fe:yarn_config_dir"], "gold_answer": "StarRocks安装目录下的/lib/yarn-config", "leak": false, "id": "q011"}
+{"q": "authentication_ldap_simple_user_search_attr 这个参数默认是啥？", "type": "fact", "gold_ids": ["cfg:fe:authentication_ldap_simple_user_search_attr"], "gold_answer": "默认值是uid。", "leak": true, "id": "q012"}
+{"q": "那个把元数据锁从库级别细化到表级别的配置项，默认是开还是关啊？", "type": "fact", "gold_ids": ["cfg:fe:lock_manager_enable_using_fine_granularity_lock"], "gold_answer": "默认开启（true）", "leak": false, "id": "q013"}
+{"q": "download_low_speed_time 这个参数默认是多久？", "type": "fact", "gold_ids": ["cfg:be:download_low_speed_time"], "gold_answer": "300 秒", "leak": true, "id": "q014"}
+{"q": "想开启动态分区自动创建和删除，默认是开着的吗？", "type": "fact", "gold_ids": ["cfg:fe:dynamic_partition_enable"], "gold_answer": "默认是开着的 (true)。", "leak": false, "id": "q015"}
+{"q": "想问下 sys_log_roll_num 这个参数默认值是多少？", "type": "fact", "gold_ids": ["cfg:fe:sys_log_roll_num"], "gold_answer": "默认值是10。", "leak": true, "id": "q016"}
+{"q": "bRPC那边单个包最大能传多大啊？", "type": "fact", "gold_ids": ["cfg:be:brpc_max_body_size"], "gold_answer": "默认是2147483648字节。", "leak": false, "id": "q017"}
+{"q": "brpc_num_threads 这个参数默认设成 -1 具体是什么意思？", "type": "fact", "gold_ids": ["cfg:be:brpc_num_threads"], "gold_answer": "表示 bRPC 的 bthread 线程数量和 CPU 核数一样。", "leak": true, "id": "q018"}
+{"q": "报错说 Semi-Join/Anti-Join 查询里列用错了，错误码是多少？", "type": "error", "gold_ids": ["err:1053"], "gold_answer": "1053", "leak": false, "id": "q019"}
+{"q": "遇到 1130 错误，提示 IP 未被授权，这具体是啥原因？", "type": "error", "gold_ids": ["err:1130"], "gold_answer": "客户端使用了未被授权的 IP 地址来访问系统。", "leak": true, "id": "q020"}
+{"q": "报错了，说撤销用户权限的时候给了个用户压根没有的权限项，这错误码是啥？", "type": "error", "gold_ids": ["err:1141"], "gold_answer": "1141", "leak": false, "id": "q021"}
+{"q": "报错5004说表至少应包含1个维度列，这具体是啥意思？", "type": "error", "gold_ids": ["err:5004"], "gold_answer": "建表时至少需要定义一个维度列。", "leak": true, "id": "q022"}
+{"q": "StarRocks建表时报错说‘指定列不是维度列’，这是哪个错误码？", "type": "error", "gold_ids": ["err:5017"], "gold_answer": "错误码5017", "leak": false, "id": "q023"}
+{"q": "查一下错误码1044对应的错误信息是啥？", "type": "error", "gold_ids": ["err:1044"], "gold_answer": "不能访问未授权的数据库。", "leak": true, "id": "q024"}
+{"q": "我有个查询用了中间结果落盘，为什么比平时慢了好多？", "type": "doc", "gold_ids": ["doc:administration/management/resource_management/spill_to_disk.md#4"], "gold_answer": "落盘查询时间可能数量级增长，尤其落对象存储性能更差。", "leak": false, "id": "q025"}
+{"q": "问下，AuditLoader插件会把审计日志存到哪个表里吗？", "type": "doc", "gold_ids": ["doc:administration/management/audit_loader.md#1"], "gold_answer": "审计信息导入到用户创建的StarRocks表中。", "leak": true, "id": "q026"}
+{"q": "我给用户开了某个库的全部权限，但他在库里执行SHOW TABLES却看不到任何表，这是为啥？", "type": "doc", "gold_ids": ["doc:administration/user_privs/privilege_faq.md#2"], "gold_answer": "因为SHOW TABLES只显示用户有任意具体权限的表，需要单独赋表级权限。", "leak": false, "id": "q027"}
+{"q": "用 StarGo 部署集群时，FE 的 queryPort 默认是几？", "type": "doc", "gold_ids": ["doc:administration/stargo.md#9"], "gold_answer": "9030", "leak": true, "id": "q028"}
+{"q": "我想让所有用户一登录就自动激活他们被授予的所有角色，该怎么做？", "type": "doc", "gold_ids": ["doc:administration/user_privs/User_privilege.md#11"], "gold_answer": "执行 SET GLOBAL activate_all_roles_on_login = TRUE;", "leak": false, "id": "q029"}
+{"q": "看文档里 resource_group_concurrency_overflow_count 这个指标，单位是啥？", "type": "doc", "gold_ids": ["doc:administration/management/resource_management/resource_group.md#18"], "gold_answer": "个", "leak": true, "id": "q030"}
+{"q": "在生产环境部署中，如何根据硬件配置和业务查询模式，科学确定BE节点的内存分配比例（例如用于查询、导入、PageCache等的内存）以避免OOM或性能瓶颈？", "type": "out_of_scope", "gold_ids": [], "gold_answer": "", "leak": false, "id": "q031"}
+{"q": "当集群出现查询性能波动但监控指标（CPU/内存/磁盘IO）均正常时，现场应如何系统地定位和诊断问题，例如可能由数据倾斜、统计信息不准或FE元数据负载导致？", "type": "out_of_scope", "gold_ids": [], "gold_answer": "", "leak": false, "id": "q032"}
+{"q": "对于一个每天增量数据量达TB级的业务，如何估算StarRocks集群未来一年的存储成本（考虑多副本、索引及冷热分层策略）以及需要预留的硬件资源？", "type": "out_of_scope", "gold_ids": [], "gold_answer": "", "leak": false, "id": "q033"}
+{"q": "在对大宽表（数百列）进行频繁点查或少量列更新的场景下，与主键模型相比，选择Duplicate模型或聚合模型在存储成本和查询性能上会有哪些隐性的优缺点？", "type": "out_of_scope", "gold_ids": [], "gold_answer": "", "leak": false, "id": "q034"}
+{"q": "在进行版本升级（如从2.x到3.x）前，如何评估升级对现有复杂SQL查询计划可能带来的性能回退风险，并制定回滚方案？", "type": "out_of_scope", "gold_ids": [], "gold_answer": "", "leak": false, "id": "q035"}
+{"q": "当计划将StarRocks从传统MPP架构迁移到存算分离或湖仓一体架构时，如何量化评估迁移的收益、风险、成本以及对现有运维体系和业务SLA的影响？", "type": "out_of_scope", "gold_ids": [], "gold_answer": "", "leak": false, "id": "q036"}
