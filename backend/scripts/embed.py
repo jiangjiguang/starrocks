@@ -105,6 +105,22 @@ def main() -> None:
         raise SystemExit("缺少 EMBED_API_KEY，请在 backend/.env 里配置")
 
     chunks = [json.loads(line) for line in IN.open(encoding="utf-8") if line.strip()]
+    valid = {c["id"] for c in chunks}
+
+    # 切分策略一变，chunk id 就会变；把已失效的向量清掉，避免新旧混在一张表里
+    if OUT.exists():
+        kept, dropped = [], 0
+        for line in OUT.open(encoding="utf-8"):
+            if not line.strip():
+                continue
+            if json.loads(line)["id"] in valid:
+                kept.append(line)
+            else:
+                dropped += 1
+        if dropped:
+            OUT.write_text("".join(kept), encoding="utf-8")
+            print(f"清理失效向量: {dropped} 条")
+
     done = load_done()
     todo = [c for c in chunks if c["id"] not in done]
 

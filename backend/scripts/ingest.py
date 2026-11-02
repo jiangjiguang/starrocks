@@ -115,6 +115,11 @@ def is_low_value(text: str) -> bool:
     s = text.strip()
     if not s:
         return True
+    lines = [ln for ln in s.split("\n") if ln.strip()]
+    table_lines = sum(1 for ln in lines if _is_table_line(ln))
+    if _has_table_sep(lines) or (lines and table_lines / len(lines) >= 0.6):
+        return False                      # 是表格，保留（之前被误杀）
+
     cjk = sum(1 for c in s if "\u4e00" <= c <= "\u9fff")
     if cjk >= 50:
         return False
@@ -273,39 +278,78 @@ def parse_error_codes(path: Path) -> list[Chunk]:
 
 # ---------------------------------------------------------------- 解析：普通文档
 
-def _blocks(text: str) -> list[tuple[str, bool]]:
-    """切块：(内容, 是否代码块)。
+TABLE_SEP = re.compile(r"^\|?[\s:|-]*-[\s:|-]*\|\s*$")
 
-    代码块（``` 包裹）作为**原子块**，内部的空行不拆分。
-    这是为了保证切出来的 chunk 里代码围栏成对，不会出现半截 SQL。
+
+def _has_table_sep(lines: list[str]) -> bool:
+    """判据：块里存在 `|---|---|` 这种分隔行。
+
+    比"以 | 开头"可靠：
+      - 执行计划图/ASCII 图也大量用 |，但没有分隔行，不会被误判
+      - 源文件里表格行常缺结尾的 |，靠首尾匹配会漏
     """
-    blocks: list[tuple[str, bool]] = []
+    return any(TABLE_SEP.match(ln.strip()) for ln in lines)
+
+
+def _is_table_line(ln: str) -> bool:
+    return ln.strip().startswith("|")
+
+
+def _blocks(text: str) -> list[tuple[str, str]]:
+    """切块：(内容, 类型)，类型为 code / table / text。
+
+    为什么要把表格单独标出来：
+        表格按行组织，按"空行分段"会当成一整段，超长后按字符硬切，
+        切出来的碎片连表头都没有。单独标出来才能按行装箱、每块重复表头。
+    """
+    blocks: list[tuple[str, str]] = []
     buf: list[str] = []
-    in_code = False
+    mode: str | None = None
+
+    def flush() -> None:
+        nonlocal buf, mode
+        if buf:
+            if mode == "pipe":
+                kind = "table" if _has_table_sep(buf) else "text"
+            else:
+                kind = mode or "text"
+            blocks.append(("\n".join(buf), kind))
+            buf = []
+        mode = None
 
     for ln in text.split("\n"):
-        if ln.strip().startswith("```"):
-            if in_code:                 # 代码块结束
+        st = ln.strip()
+
+        if st.startswith("```"):
+            if mode == "code":
                 buf.append(ln)
-                blocks.append(("\n".join(buf), True))
-                buf, in_code = [], False
-            else:                       # 代码块开始
-                if buf:
-                    blocks.append(("\n".join(buf), False))
-                    buf = []
-                buf, in_code = [ln], True
+                flush()
+            else:
+                flush()
+                mode = "code"
+                buf = [ln]
             continue
-        if in_code:
+
+        if mode == "code":
             buf.append(ln)
-        elif ln.strip() == "":
-            if buf:
-                blocks.append(("\n".join(buf), False))
-                buf = []
+            continue
+
+        if st.startswith("|"):
+            if mode != "pipe":
+                flush()
+                mode = "pipe"
+            buf.append(ln)
+            continue
+
+        if mode == "pipe":
+            flush()
+
+        if st == "":
+            flush()
         else:
             buf.append(ln)
 
-    if buf:
-        blocks.append(("\n".join(buf), in_code))
+    flush()
     return blocks
 
 
@@ -337,14 +381,51 @@ def _split_code_block(blk: str, size: int) -> list[str]:
     ]
 
 
+def _split_table(blk: str, size: int) -> list[str]:
+    """表格按行装箱，每块都重复表头，保证拿到的行能看懂。"""
+    rows = [r for r in blk.split("\n") if r.strip()]
+    if len(rows) <= 2:
+        return [blk]
+
+    sep = 1 if re.fullmatch(r"\|[\s:|-]+\|", rows[1].strip()) else 0
+    header = rows[: sep + 1]
+    body = rows[sep + 1 :]
+    header_tok = est_tokens("\n".join(header))
+
+    parts: list[list[str]] = []
+    cur: list[str] = []
+    cur_tok = header_tok
+    for r in body:
+        t = est_tokens(r) + 1
+        if cur_tok + t > size and cur:
+            parts.append(cur)
+            cur, cur_tok = [], header_tok
+        cur.append(r)
+        cur_tok += t
+    if cur:
+        parts.append(cur)
+
+    return ["\n".join(header + p) for p in parts]
+
+
 def _windows(text: str, size: int, overlap: int) -> list[str]:
     """按块装箱：代码块整块放，段落块按大小装箱。"""
     chunks: list[str] = []
     buf: list[str] = []
     buf_tok = 0
 
-    for blk, is_code in _blocks(text):
+    for blk, kind in _blocks(text):
         tok = est_tokens(blk)
+
+        # 表格：按行装箱，每块重复表头
+        if kind == "table":
+            if buf:
+                chunks.append("\n\n".join(buf))
+                buf, buf_tok = [], 0
+            chunks.extend(_split_table(blk, size))
+            continue
+
+        is_code = kind == "code"
 
         # 代码块：优先整块保留；真的超长才按行切，且每段补围栏
         if is_code:
