@@ -39,7 +39,7 @@ EMBED_DIM = int(os.getenv("EMBED_DIM", "1024"))
 
 LLM_BASE = os.getenv("LLM_BASE_URL", "https://api.deepseek.com").rstrip("/")
 LLM_KEY = os.getenv("LLM_API_KEY", "")
-LLM_MODEL = os.getenv("LLM_MODEL", "deepseek-flash")
+LLM_MODEL = os.getenv("LLM_MODEL", "deepseek-ai/DeepSeek-V4.1-Flash")
 
 RETRY = 3
 
