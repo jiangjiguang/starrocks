@@ -1,0 +1,98 @@
+"""client.py — 模型调用（embedding ＋ chat）
+
+统一走 OpenAI 兼容协议，换厂商只改 .env：
+    EMBED_*  → 向量模型（bge-m3）
+    LLM_*    → 生成模型（DeepSeek）
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import time
+from pathlib import Path
+
+import httpx
+
+ROOT = Path(__file__).resolve().parents[1]          # backend/
+
+
+def load_dotenv(path: Path | None = None) -> None:
+    """极简 .env 加载（不覆盖已有环境变量）。"""
+    p = path or (ROOT / ".env")
+    if not p.exists():
+        return
+    for line in p.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+load_dotenv()
+
+EMBED_BASE = os.getenv("EMBED_BASE_URL", "https://api.siliconflow.cn/v1").rstrip("/")
+EMBED_KEY = os.getenv("EMBED_API_KEY", "")
+EMBED_MODEL = os.getenv("EMBED_MODEL", "BAAI/bge-m3")
+EMBED_DIM = int(os.getenv("EMBED_DIM", "1024"))
+
+LLM_BASE = os.getenv("LLM_BASE_URL", "https://api.deepseek.com").rstrip("/")
+LLM_KEY = os.getenv("LLM_API_KEY", "")
+LLM_MODEL = os.getenv("LLM_MODEL", "deepseek-flash")
+
+RETRY = 3
+
+
+def _post(url: str, key: str, payload: dict, timeout: float = 120) -> dict:
+    last: Exception | None = None
+    for attempt in range(1, RETRY + 1):
+        try:
+            with httpx.Client(timeout=timeout) as c:
+                r = c.post(
+                    url,
+                    headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                    json=payload,
+                )
+            if r.status_code == 200:
+                return r.json()
+            if r.status_code in (400, 401, 403):
+                raise SystemExit(f"鉴权/参数错误 {r.status_code}: {r.text[:300]}")
+            last = RuntimeError(f"HTTP {r.status_code}: {r.text[:200]}")
+        except httpx.HTTPError as exc:
+            last = exc
+        print(f"  重试 {attempt}/{RETRY}: {last}")
+        time.sleep(2 ** attempt)
+    raise RuntimeError(f"请求失败：{last}")
+
+
+def embed_texts(texts: list[str]) -> list[list[float]]:
+    data = _post(
+        f"{EMBED_BASE}/embeddings",
+        EMBED_KEY,
+        {"model": EMBED_MODEL, "input": texts, "encoding_format": "float"},
+    )
+    items = sorted(data["data"], key=lambda d: d.get("index", 0))
+    return [d["embedding"] for d in items]
+
+
+def embed_one(text: str) -> list[float]:
+    return embed_texts([text])[0]
+
+
+def chat(messages: list[dict], temperature: float = 0.0, max_tokens: int = 1024) -> str:
+    data = _post(
+        f"{LLM_BASE}/chat/completions",
+        LLM_KEY,
+        {
+            "model": LLM_MODEL,
+            "messages": messages,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+        },
+    )
+    return data["choices"][0]["message"]["content"]
+
+
+def vec_literal(v: list[float]) -> str:
+    return "[" + ",".join(f"{x:.6f}" for x in v) + "]"
