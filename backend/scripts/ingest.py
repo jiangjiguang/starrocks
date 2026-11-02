@@ -83,6 +83,26 @@ def est_tokens(text: str) -> int:
     return cjk + other // 4
 
 
+LOG_PATTERNS = [
+    re.compile(r"^\s*at\s+[\w.$]+\(", re.M),          # Java 堆栈
+    re.compile(r"^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}", re.M),  # 日志时间戳
+    re.compile(r"\b\w+(Exception|Error)\b"),           # 异常名
+    re.compile(r"^\s*#\d+\s", re.M),                   # JVM 崩溃头
+]
+
+
+def is_log_dump(text: str) -> bool:
+    """日志/堆栈转储：对检索没有价值，且会挤掉真正的内容。"""
+    if sum(1 for p in LOG_PATTERNS if p.search(text)) >= 2:
+        return True
+    # 大段纯数据（JSON 报文、参数快照），几乎没有中文
+    if est_tokens(text) > 900:
+        cjk = sum(1 for c in text if "\u4e00" <= c <= "\u9fff")
+        if cjk < 30:
+            return True
+    return False
+
+
 STRUCT_CHARS = set("|-+ \t\n│─┌┐└┘├┤┬┴┼═║╔╗╚╝")
 
 
@@ -134,6 +154,12 @@ def parse_config(path: Path, side: str) -> list[Chunk]:
     i = 0
     while i < len(lines):
         line = lines[i]
+        if line.strip().startswith("```"):
+            i += 1
+            while i < len(lines) and not lines[i].strip().startswith("```"):
+                i += 1
+            i += 1
+            continue
         m = HEADING.match(line)
         if not m:
             i += 1
@@ -247,33 +273,111 @@ def parse_error_codes(path: Path) -> list[Chunk]:
 
 # ---------------------------------------------------------------- 解析：普通文档
 
-def _windows(text: str, size: int, overlap: int) -> list[str]:
-    """按段落贪心装箱；单段超长则硬切。"""
-    paras = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
-    if not paras:
-        return []
+def _blocks(text: str) -> list[tuple[str, bool]]:
+    """切块：(内容, 是否代码块)。
 
+    代码块（``` 包裹）作为**原子块**，内部的空行不拆分。
+    这是为了保证切出来的 chunk 里代码围栏成对，不会出现半截 SQL。
+    """
+    blocks: list[tuple[str, bool]] = []
+    buf: list[str] = []
+    in_code = False
+
+    for ln in text.split("\n"):
+        if ln.strip().startswith("```"):
+            if in_code:                 # 代码块结束
+                buf.append(ln)
+                blocks.append(("\n".join(buf), True))
+                buf, in_code = [], False
+            else:                       # 代码块开始
+                if buf:
+                    blocks.append(("\n".join(buf), False))
+                    buf = []
+                buf, in_code = [ln], True
+            continue
+        if in_code:
+            buf.append(ln)
+        elif ln.strip() == "":
+            if buf:
+                blocks.append(("\n".join(buf), False))
+                buf = []
+        else:
+            buf.append(ln)
+
+    if buf:
+        blocks.append(("\n".join(buf), in_code))
+    return blocks
+
+
+def _split_code_block(blk: str, size: int) -> list[str]:
+    """超长代码块按行切，每段补上围栏，保证每块都是完整代码。"""
+    lines = blk.split("\n")
+    fence = lines[0].strip()[:3] or "```"
+    open_line = lines[0]
+    body = lines[1:]
+    if body and body[-1].strip().startswith("```"):
+        body = body[:-1]
+
+    parts: list[list[str]] = []
+    cur: list[str] = []
+    cur_tok = 0
+    for ln in body:
+        t = est_tokens(ln) + 1
+        if cur_tok + t > size and cur:
+            parts.append(cur)
+            cur, cur_tok = [], 0
+        cur.append(ln)
+        cur_tok += t
+    if cur:
+        parts.append(cur)
+
+    return [
+        open_line + "\n" + "\n".join(part) + "\n" + fence
+        for part in parts
+    ]
+
+
+def _windows(text: str, size: int, overlap: int) -> list[str]:
+    """按块装箱：代码块整块放，段落块按大小装箱。"""
     chunks: list[str] = []
     buf: list[str] = []
     buf_tok = 0
 
-    for p in paras:
-        p_tok = est_tokens(p)
-        if p_tok > size:  # 单段就超长，先冲掉缓冲，再硬切
+    for blk, is_code in _blocks(text):
+        tok = est_tokens(blk)
+
+        # 代码块：优先整块保留；真的超长才按行切，且每段补围栏
+        if is_code:
+            if buf_tok + tok > size and buf:
+                chunks.append("\n\n".join(buf))
+                buf, buf_tok = [], 0
+            if tok > size * 3 // 2:
+                if buf:
+                    chunks.append("\n\n".join(buf))
+                    buf, buf_tok = [], 0
+                chunks.extend(_split_code_block(blk, size))
+            else:
+                buf.append(blk)
+                buf_tok += tok
+            continue
+
+        if tok > size:                  # 超长段落：先冲缓冲，再按字符硬切
             if buf:
                 chunks.append("\n\n".join(buf))
                 buf, buf_tok = [], 0
             step = max(1, size - overlap)
-            for s in range(0, len(p), step):
-                chunks.append(p[s : s + size])
+            for i in range(0, len(blk), step):
+                chunks.append(blk[i : i + size])
             continue
-        if buf_tok + p_tok > size and buf:
+
+        if buf_tok + tok > size and buf:
             chunks.append("\n\n".join(buf))
             tail = buf[-1]
             buf = [tail] if est_tokens(tail) <= overlap else []
             buf_tok = est_tokens(tail) if buf else 0
-        buf.append(p)
-        buf_tok += p_tok
+
+        buf.append(blk)
+        buf_tok += tok
 
     if buf:
         chunks.append("\n\n".join(buf))
@@ -293,8 +397,15 @@ def parse_doc(path: Path) -> list[Chunk]:
         if body and "".join(body).strip():
             sections.append((heads.copy(), body.copy()))
 
+    in_code = False
     for line in lines:
-        m = HEADING.match(line)
+        # 代码块里的 `# 注释` 会被 HEADING 误判成标题，必须先挡住
+        if line.strip().startswith("```"):
+            in_code = not in_code
+            body.append(line)
+            continue
+
+        m = None if in_code else HEADING.match(line)
         if m:
             level, title = len(m.group(1)), m.group(2).strip()
             if level <= 3:
@@ -355,12 +466,16 @@ def main() -> None:
     uniq: list[Chunk] = []
     dropped = 0
     for c in chunks:
-        if is_low_value(c.text):
+        if is_low_value(c.text) or (c.kind == "doc" and is_log_dump(c.text)):
             dropped += 1
             continue
         key = c.id if c.kind != "doc" else f"{c.source}|{c.text[:80]}"
         if key in seen:
             continue
+        # 防御：源文件本身可能有未闭合围栏（如 Deploy_faq.md），补齐后再入库
+        if c.text.count("```") % 2 != 0:
+            c.text = c.text.rstrip() + "\n```"
+
         seen.add(key)
         uniq.append(c)
 
