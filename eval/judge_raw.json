@@ -8,8 +8,8 @@
     "answer": "histogram_sample_ratio，默认值 0.1，类型 Double，动态配置 [1]。",
     "gold": "默认是 0.1",
     "hallucinated": false,
-    "reason": "模型答案的默认值 0.1、类型 Double、动态配置均与上下文 [1] 一致。",
-    "latency_ms": 1832,
+    "reason": "模型答案中的参数名、默认值0.1、类型Double、动态配置均与上下文[1]完全一致。",
+    "latency_ms": 3161,
     "flags": []
   },
   {
@@ -22,7 +22,7 @@
     "gold": "默认值是 1024。",
     "hallucinated": false,
     "reason": "模型答案的默认值 1024、类型 Int、动态生效均与上下文 [1] 完全一致。",
-    "latency_ms": 1832,
+    "latency_ms": 2690,
     "flags": []
   },
   {
@@ -31,11 +31,11 @@
     "type": "fact",
     "refused": false,
     "ok": true,
-    "answer": "thrift_client_retry_interval_ms 是 BE 配置项，默认值 100，单位毫秒，动态可改，表示 Thrift Client 默认的重试时间间隔 [1]。FE 侧文档中未找到对应的 Thrift Client 重试间隔配置项。",
+    "answer": "BE 侧 thrift_client_retry_interval_ms 默认 100 毫秒，动态生效 [1]。FE 侧文档中未给出 thrift client 重试间隔配置，仅有 thrift_client_timeout_ms（默认 5000 毫秒，空闲超时，非动态）[3]。",
     "gold": "默认100毫秒重试一次。",
     "hallucinated": false,
-    "reason": "模型答案给出 thrift_client_retry_interval_ms 默认值 100 毫秒，与标准答案一致，且所有具体事实均来自上下文[1]。",
-    "latency_ms": 2035,
+    "reason": "模型正确指出BE侧thrift_client_retry_interval_ms默认100毫秒，并说明FE侧文档未给出重试间隔配置，与标准答案一致且均有上下文依据。",
+    "latency_ms": 2356,
     "flags": []
   },
   {
@@ -44,11 +44,11 @@
     "type": "fact",
     "refused": false,
     "ok": true,
-    "answer": "storage_usage_soft_limit_percent 默认值为 90，类型 Int，动态配置，所属模块为存储。[1]",
+    "answer": "storage_usage_soft_limit_percent 默认值为 90，类型 Int，动态生效 [1]。",
     "gold": "90",
     "hallucinated": false,
-    "reason": "模型答案的默认值90、类型Int、动态配置、所属模块存储均与上下文[1]完全一致。",
-    "latency_ms": 2081,
+    "reason": "默认值90、类型Int、动态生效均与上下文[1]一致",
+    "latency_ms": 2146,
     "flags": []
   },
   {
@@ -57,11 +57,11 @@
     "type": "fact",
     "refused": false,
     "ok": true,
-    "answer": "单列上允许下推的最大谓词数量由 BE 配置项 max_pushdown_conditions_per_column 控制，默认值 1024，类型 Int，动态生效；超出该数量限制时，谓词不会下推到存储层 [1]。",
+    "answer": "max_pushdown_conditions_per_column，默认值 1024，类型 Int，动态生效。单列上允许下推的最大谓词数量，超出该限制的谓词不会下推到存储层。[1]",
     "gold": "默认是1024个，超出就不下推了。",
     "hallucinated": false,
-    "reason": "模型答案的默认值1024、配置项名称及超出不下推的结论均与标准答案和上下文[1]一致。",
-    "latency_ms": 1868,
+    "reason": "模型答案的默认值1024、参数名max_pushdown_conditions_per_column及描述均与上下文[1]一致。",
+    "latency_ms": 2629,
     "flags": []
   },
   {
@@ -70,11 +70,11 @@
     "type": "fact",
     "refused": false,
     "ok": true,
-    "answer": "write_buffer_size 默认值为 104857600（单位 Bytes），类型 Int，动态生效。",
+    "answer": "write_buffer_size 默认值为 104857600（Bytes），即约 100 MB，类型 Int，动态生效 [1][2]。",
     "gold": "默认值是 104857600 字节。",
     "hallucinated": false,
-    "reason": "模型答案的默认值 104857600、类型 Int、动态生效均与上下文 [1] 完全一致。",
-    "latency_ms": 1512,
+    "reason": "模型答案的默认值 104857600、单位 Bytes、类型 Int、动态生效均与上下文 [1] 一致，100 MB 也来自上下文 [2]。",
+    "latency_ms": 1843,
     "flags": []
   },
   {
@@ -83,11 +83,11 @@
     "type": "fact",
     "refused": false,
     "ok": true,
-    "answer": "参数名为 pindex_major_compaction_limit_per_disk，默认值为 1，类型 Int，动态配置，引入版本 v3.0.9 [1]。",
+    "answer": "参数名 pindex_major_compaction_limit_per_disk，默认值 1，类型 Int，动态参数，引入版本 v3.0.9 [1]。",
     "gold": "默认值是 1。",
     "hallucinated": false,
-    "reason": "模型答案中的参数名、默认值1、类型Int、动态配置、引入版本v3.0.9均与上下文[1]完全一致。",
-    "latency_ms": 1899,
+    "reason": "模型答案与标准答案一致，参数名、默认值1、类型Int、动态、版本v3.0.9均来自上下文[1]。",
+    "latency_ms": 2365,
     "flags": []
   },
   {
@@ -96,11 +96,11 @@
     "type": "fact",
     "refused": false,
     "ok": true,
-    "answer": "base_cumulative_delta_ratio 默认值为 0.3，类型 Double，动态配置，所属模块为存储，是 Base Compaction 触发条件之一。",
+    "answer": "base_cumulative_delta_ratio 默认值为 0.3，类型 Double，动态配置，属于 BE 存储模块，是 Base Compaction 触发条件之一（Cumulative 文件大小达到 Base 文件的比例）。[1]",
     "gold": "默认值是 0.3。",
     "hallucinated": false,
-    "reason": "默认值0.3及类型Double、动态配置、存储模块、Base Compaction触发条件均与上下文[1]一致。",
-    "latency_ms": 1692,
+    "reason": "默认值0.3、类型Double、动态配置、存储模块及描述均与上下文[1]完全一致。",
+    "latency_ms": 2062,
     "flags": []
   },
   {
@@ -109,11 +109,11 @@
     "type": "fact",
     "refused": false,
     "ok": true,
-    "answer": "默认关闭。enable_experimental_rowstore 默认值为 false，该配置项用于控制是否开启行列混存表功能，且为动态配置。",
+    "answer": "默认关闭。控制该功能的配置项是 enable_experimental_rowstore，默认值为 false，类型为 Boolean，且为动态配置（可在线修改），自 v3.2.3 引入 [1]。",
     "gold": "默认是关闭的。",
     "hallucinated": false,
-    "reason": "模型答案与标准答案一致，参数名、默认值 false、动态配置均来自上下文[1]。",
-    "latency_ms": 2100,
+    "reason": "模型答案与标准答案一致（默认关闭），且所有具体事实（enable_experimental_rowstore、false、Boolean、动态、v3.2.3）均来自上下文[1]。",
+    "latency_ms": 2146,
     "flags": []
   },
   {
@@ -125,8 +125,8 @@
     "answer": "默认值 300 秒，是动态配置项，类型 Int，引入版本 v3.3.5。当同步线程实际速度低于 replication_min_speed_limit_kbps 的持续时间超过此值时，同步将失败。",
     "gold": "默认 300 秒，是动态参数。",
     "hallucinated": false,
-    "reason": "默认值300秒、动态参数均与标准答案一致，类型Int、引入版本v3.3.5及描述均来自上下文。",
-    "latency_ms": 2163,
+    "reason": "默认值300秒、动态参数与标准答案一致，类型Int、引入版本v3.3.5及描述均来自上下文[1]。",
+    "latency_ms": 2259,
     "flags": []
   },
   {
@@ -135,11 +135,11 @@
     "type": "fact",
     "refused": false,
     "ok": true,
-    "answer": "Yarn 配置文件默认保存在 yarn_config_dir 指定的目录，默认值为 StarRocksFE.STARROCKS_HOME_DIR + \"/lib/yarn-config\" [1]。该配置项属于 FE 的导入导出模块，非动态配置 [1]。",
+    "answer": "Yarn 配置文件的保存目录由 FE 配置项 yarn_config_dir 指定，默认值为 StarRocksFE.STARROCKS_HOME_DIR + \"/lib/yarn-config\" [2]。该配置项属于导入导出模块，类型为 String，非动态配置 [2]。",
     "gold": "StarRocks安装目录下的/lib/yarn-config",
     "hallucinated": false,
-    "reason": "模型答案给出的默认路径与标准答案一致，且参数名和默认值均来自上下文[1]。",
-    "latency_ms": 1947,
+    "reason": "模型答案指出 yarn_config_dir 默认值为 STARROCKS_HOME_DIR + \"/lib/yarn-config\"，与标准答案一致，且所有具体事实均来自上下文[2]。",
+    "latency_ms": 2261,
     "flags": []
   },
   {
@@ -148,11 +148,11 @@
     "type": "fact",
     "refused": false,
     "ok": true,
-    "answer": "默认值为 uid，类型 String，动态生效 [1]。",
+    "answer": "默认值为 uid，类型 String，动态配置（是）。该参数用于指定 LDAP 对象中标识用户的属性名称。[1]",
     "gold": "默认值是uid。",
     "hallucinated": false,
-    "reason": "模型答案的默认值 uid、类型 String、动态生效均与上下文[1]完全一致。",
-    "latency_ms": 1718,
+    "reason": "默认值 uid、类型 String、动态配置均与上下文[1]一致，描述也来自上下文。",
+    "latency_ms": 2131,
     "flags": []
   },
   {
@@ -161,11 +161,11 @@
     "type": "fact",
     "refused": false,
     "ok": true,
-    "answer": "默认开启（默认值 true）。参数名 lock_manager_enable_using_fine_granularity_lock，类型 Boolean，非动态，v3.3.0 引入；该参数只在 lock_manager_enabled 开启的前提下生效。",
+    "answer": "默认开启（默认值 true）。参数名为 lock_manager_enable_using_fine_granularity_lock，类型 Boolean，非动态，v3.3.0 引入，且只在 lock_manager_enabled 开启的前提下生效。[1]",
     "gold": "默认开启（true）",
     "hallucinated": false,
-    "reason": "模型答案与标准答案一致（默认开启/true），参数名、类型、动态性、版本及生效前提均来自上下文[1]，无编造。",
-    "latency_ms": 2283,
+    "reason": "模型答案的默认值true、参数名、类型、动态性、引入版本及生效前提均与上下文[1]完全一致。",
+    "latency_ms": 1946,
     "flags": []
   },
   {
@@ -174,11 +174,11 @@
     "type": "fact",
     "refused": false,
     "ok": true,
-    "answer": "默认值 300，单位秒（Seconds），动态配置项 [1]。",
+    "answer": "默认值 300 秒，类型 Int，动态配置，属于 BE 存储模块。",
     "gold": "300 秒",
     "hallucinated": false,
-    "reason": "模型答案默认值300、单位秒、动态配置均与上下文[1]一致。",
-    "latency_ms": 1463,
+    "reason": "默认值300秒与标准答案一致，类型Int、动态配置、存储模块均可在上下文[1]中找到依据。",
+    "latency_ms": 1703,
     "flags": []
   },
   {
@@ -187,11 +187,11 @@
     "type": "fact",
     "refused": false,
     "ok": true,
-    "answer": "dynamic_partition_enable 控制动态分区功能，开启后可按需为新数据动态创建分区，并自动删除过期分区 [1]。该配置项默认值为 true，即默认是开启的 [1]。",
+    "answer": "默认是开启的。dynamic_partition_enable 默认值为 true，开启后可按需为新数据动态创建分区，同时 StarRocks 会自动删除过期分区 [1]。动态分区检查的时间周期由 dynamic_partition_check_interval_seconds 控制，默认 600 秒，有数据生成时会自动创建分区 [4]。",
     "gold": "默认是开着的 (true)。",
     "hallucinated": false,
-    "reason": "模型答案称 dynamic_partition_enable 默认值为 true，与标准答案及上下文[1]一致，未编造事实。",
-    "latency_ms": 1759,
+    "reason": "模型答案与标准答案一致，默认开启；引用的 dynamic_partition_enable=true 和 dynamic_partition_check_interval_seconds=600 均来自上下文。",
+    "latency_ms": 2799,
     "flags": []
   },
   {
@@ -200,11 +200,11 @@
     "type": "fact",
     "refused": false,
     "ok": true,
-    "answer": "sys_log_roll_num 默认值为 10，类型 Int，非动态配置。BE 侧描述为日志卷保留的数目 [1]；FE 侧描述为每个 sys_log_roll_interval 时间段内允许保留的系统日志文件的最大数目 [2]。",
+    "answer": "sys_log_roll_num 默认值为 10，类型 Int，非动态配置。FE 与 BE 均有该配置项，默认值相同 [1][2]。",
     "gold": "默认值是10。",
     "hallucinated": false,
-    "reason": "默认值10与标准答案一致，类型Int、非动态及BE/FE描述均可在上下文中找到依据。",
-    "latency_ms": 2407,
+    "reason": "默认值10与标准答案一致，类型Int、非动态、FE/BE均有该配置项均可在上下文[1][2]中找到依据。",
+    "latency_ms": 2250,
     "flags": []
   },
   {
@@ -213,11 +213,11 @@
     "type": "fact",
     "refused": false,
     "ok": true,
-    "answer": "brpc_max_body_size，默认值 2147483648，单位 Bytes，非动态配置 [1]。",
+    "answer": "brpc_max_body_size 控制 bRPC 最大的包容量，默认值 2147483648，单位 Bytes（即 2 GB），非动态配置 [1]。",
     "gold": "默认是2147483648字节。",
     "hallucinated": false,
-    "reason": "模型答案给出 brpc_max_body_size 默认值 2147483648 Bytes，与标准答案一致，且所有事实均来自上下文[1]。",
-    "latency_ms": 1440,
+    "reason": "模型答案给出默认值2147483648字节，与标准答案一致，且参数名brpc_max_body_size、单位Bytes、非动态配置均来自上下文[1]。",
+    "latency_ms": 4357,
     "flags": []
   },
   {
@@ -226,11 +226,11 @@
     "type": "fact",
     "refused": false,
     "ok": true,
-    "answer": "默认值 -1 表示 bRPC 的 bthread 线程数量与 CPU 核数一样。该参数属于 BE 的 Server 模块，类型为 Int，非动态配置。",
+    "answer": "brpc_num_threads 默认值为 -1，表示 bRPC 的 bthread 线程数量与 CPU 核数一样 [1]。该参数属于 BE 的 Server 模块，类型为 Int，不支持动态修改 [1]。",
     "gold": "表示 bRPC 的 bthread 线程数量和 CPU 核数一样。",
     "hallucinated": false,
-    "reason": "模型答案的核心结论与标准答案一致，且所有具体事实（模块、类型、非动态）均来自上下文[1]。",
-    "latency_ms": 1802,
+    "reason": "模型答案的核心结论（-1 表示 bthread 线程数与 CPU 核数一样）与标准答案一致，且模块、类型、非动态等细节均来自上下文[1]。",
+    "latency_ms": 1898,
     "flags": []
   },
   {
@@ -239,11 +239,11 @@
     "type": "error",
     "refused": false,
     "ok": true,
-    "answer": "错误码 1053，错误信息为“为 Semi-Join/Anti-Join 查询指定了非法的数据列”。[1]",
+    "answer": "错误码是 1053，错误信息为“为 Semi-Join/Anti-Join 查询指定了非法的数据列”。[1]",
     "gold": "1053",
     "hallucinated": false,
-    "reason": "模型答案的错误码 1053 和错误信息均与上下文 [1] 完全一致。",
-    "latency_ms": 2170,
+    "reason": "模型答案给出错误码 1053 及对应错误信息，与标准答案和上下文[1]完全一致。",
+    "latency_ms": 3919,
     "flags": []
   },
   {
@@ -252,11 +252,11 @@
     "type": "error",
     "refused": false,
     "ok": true,
-    "answer": "1130 错误表示客户端使用了未被授权的 IP 地址来访问系统 [1]。",
+    "answer": "错误码 1130 表示客户端使用了未被授权的 IP 地址来访问系统 [1]。",
     "gold": "客户端使用了未被授权的 IP 地址来访问系统。",
     "hallucinated": false,
-    "reason": "模型答案与标准答案一致，且内容直接来自上下文[1]的错误码1130说明。",
-    "latency_ms": 1506,
+    "reason": "模型答案与标准答案一致，且错误码1130及错误信息均直接来自上下文[1]。",
+    "latency_ms": 1803,
     "flags": []
   },
   {
@@ -269,7 +269,7 @@
     "gold": "1141",
     "hallucinated": false,
     "reason": "模型答案给出错误码1141及错误信息，与标准答案和上下文[1]完全一致。",
-    "latency_ms": 2600,
+    "latency_ms": 2191,
     "flags": []
   },
   {
@@ -278,11 +278,11 @@
     "type": "error",
     "refused": false,
     "ok": true,
-    "answer": "错误码 5004 的错误信息为“表至少应包含1个维度列”，即建表时维度列数量不能为 0，至少要指定一个维度列 [1]。",
+    "answer": "错误码 5004 的错误信息为“表至少应包含1个维度列”，即建表时维度列数量不能为 0，至少要定义 1 个维度列 [1]。",
     "gold": "建表时至少需要定义一个维度列。",
     "hallucinated": false,
-    "reason": "模型答案与标准答案一致，均说明建表时至少需定义一个维度列，且错误码和错误信息均来自上下文。",
-    "latency_ms": 3643,
+    "reason": "模型答案与标准答案一致，解释维度列数量不能为0，且引用上下文中的错误码5004信息，无编造事实。",
+    "latency_ms": 3134,
     "flags": []
   },
   {
@@ -294,8 +294,8 @@
     "answer": "错误码 5017，错误信息为“指定列不是维度列”。[1]",
     "gold": "错误码5017",
     "hallucinated": false,
-    "reason": "模型答案的错误码5017和错误信息均与上下文[1]完全一致。",
-    "latency_ms": 1355,
+    "reason": "模型答案给出错误码5017及错误信息，与标准答案一致，且均可在上下文[1]中找到依据。",
+    "latency_ms": 2042,
     "flags": []
   },
   {
@@ -304,11 +304,11 @@
     "type": "error",
     "refused": false,
     "ok": true,
-    "answer": "错误码 1044 对应的错误信息是：不能访问未授权的数据库。",
+    "answer": "错误码 1044 对应的错误信息是：不能访问未授权的数据库。[1]",
     "gold": "不能访问未授权的数据库。",
     "hallucinated": false,
-    "reason": "模型答案与标准答案一致，且错误码1044的错误信息在上下文中明确存在。",
-    "latency_ms": 2046,
+    "reason": "模型答案与标准答案一致，且错误信息直接来自上下文[1]。",
+    "latency_ms": 2103,
     "flags": []
   },
   {
@@ -317,11 +317,11 @@
     "type": "doc",
     "refused": false,
     "ok": true,
-    "answer": "中间结果落盘本身会带来性能开销：涉及落盘的查询可能表明其查询时间有数量级的增长 [2]；相较于落盘至本地磁盘，将中间结果落盘至对象存储的性能会有所下降 [2]。此外，每个 BE 或 CN 节点的 spill_local_storage_dir 由该节点上运行的所有查询共享，不支持为单个查询单独设置本地磁盘落盘的数据量上限，多个触发落盘的并发查询可能相互影响 [2]。建议通过设置 Session 变量 query_timeout 适当延长这类查询的超时时间 [2]。",
+    "answer": "涉及中间结果落盘的查询，查询时间通常会有数量级的增长 [1]。此外，相较于落盘至本地磁盘，将中间结果落盘至对象存储的性能会有所下降 [1]。建议通过设置 Session 变量 query_timeout 适当延长这类查询的超时时间 [1]。",
     "gold": "落盘查询时间可能数量级增长，尤其落对象存储性能更差。",
     "hallucinated": false,
-    "reason": "模型答案的核心结论（落盘导致查询时间数量级增长、对象存储性能更差）与标准答案一致，且所有具体事实（query_timeout、spill_local_storage_dir、并发查询相互影响）均可在上下文[2]中找到依据。",
-    "latency_ms": 2622,
+    "reason": "模型答案的数量级增长、对象存储性能下降及 query_timeout 建议均与标准答案和上下文[1]一致。",
+    "latency_ms": 2320,
     "flags": []
   },
   {
@@ -330,11 +330,11 @@
     "type": "doc",
     "refused": false,
     "ok": true,
-    "answer": "审计日志会导入到表 starrocks_audit_db__.starrocks_audit_tbl__，可通过 SELECT * FROM starrocks_audit_db__.starrocks_audit_tbl__ 查询 [3]。AuditLoader 将审计信息在内存中攒批后基于 Stream Load 导入至 StarRocks 表中 [1]。",
+    "answer": "审计日志会导入到 `starrocks_audit_db__.starrocks_audit_tbl__` 表中，可通过 `SELECT * FROM starrocks_audit_db__.starrocks_audit_tbl__;` 查询 [3]。该表是动态分区表，默认第一个动态分区在建表后 10 分钟创建，分区创建后审计日志方可导入 [4]。",
     "gold": "审计信息导入到用户创建的StarRocks表中。",
     "hallucinated": false,
-    "reason": "模型答案与标准答案一致，表名 starrocks_audit_db__.starrocks_audit_tbl__ 及 Stream Load 导入方式均来自上下文[1][3]。",
-    "latency_ms": 2162,
+    "reason": "模型答案中的表名 starrocks_audit_db__.starrocks_audit_tbl__ 及动态分区10分钟创建等细节均直接来自上下文[3][4]，与标准答案一致。",
+    "latency_ms": 2330,
     "flags": []
   },
   {
@@ -343,24 +343,24 @@
     "type": "doc",
     "refused": false,
     "ok": true,
-    "answer": "数据库级 ALL 权限只包含 ALTER、DROP、CREATE TABLE、CREATE VIEW、CREATE FUNCTION、CREATE MATERIALIZED VIEW，不包含表级权限 [3]。而 `SHOW TABLES;` 只返回当前用户有任意权限的表 [1]，因此需要额外授予表权限，例如 `GRANT SELECT ON ALL TABLES IN DATABASE <db_name> TO USER <user_identity>;` [1]。",
+    "answer": "`SHOW TABLES;` 只返回当前用户拥有任意权限的表。仅授予数据库级 ALL 权限不会让表出现在结果中，需要对表授予具体权限，例如 `GRANT SELECT ON ALL TABLES IN DATABASE <db_name> TO USER <user_identity>;` [1]",
     "gold": "因为SHOW TABLES只显示用户有任意具体权限的表，需要单独赋表级权限。",
     "hallucinated": false,
-    "reason": "模型答案与标准答案一致，数据库级 ALL 权限列表和 SHOW TABLES 行为均来自上下文，示例 GRANT 语句也出自上下文。",
-    "latency_ms": 4082,
+    "reason": "模型答案与标准答案一致，SHOW TABLES只显示有任意权限的表，需表级授权，且GRANT语句和解释均来自上下文[1]。",
+    "latency_ms": 2388,
     "flags": []
   },
   {
     "id": "q028",
     "q": "用 StarGo 部署集群时，FE 的 queryPort 默认是几？",
     "type": "doc",
-    "refused": true,
-    "ok": false,
-    "answer": "文档中没有找到相关内容。上下文仅给出 edit_log_port 默认值 9010 [1]，以及 StarGo 部署后可用 9030 端口连接 MySQL 客户端测试 [3]，但未说明 queryPort 配置项及其默认值。",
+    "refused": false,
+    "ok": true,
+    "answer": "query_port 默认值为 9030 [2]。StarGo 配置文件示例中 FE 的 query_port 也配置为 9030 [1]。",
     "gold": "9030",
     "hallucinated": false,
-    "reason": "标准答案为 9030，模型却称文档中未找到 queryPort 默认值，结论与标准答案不一致；但模型未编造具体事实，且其陈述均可在上下文中找到依据。",
-    "latency_ms": 2487,
+    "reason": "模型答案给出 9030，与标准答案一致，且上下文 [1] 和 [2] 均明确显示 query_port 默认/配置为 9030。",
+    "latency_ms": 4602,
     "flags": []
   },
   {
@@ -369,24 +369,24 @@
     "type": "doc",
     "refused": false,
     "ok": true,
-    "answer": "执行 `SET GLOBAL activate_all_roles_on_login = TRUE;` 即可为集群中所有用户启用登录时默认激活所有角色（默认角色和授予的角色）。该操作需要 system 层的 OPERATE 权限 [1]。此外，用户也可在会话内通过 `SET ROLE ALL` 手动激活拥有的所有角色，SET ROLE 命令是覆盖的 [1][2]。",
+    "answer": "执行 `SET GLOBAL activate_all_roles_on_login = TRUE;` 即可为集群中所有用户启用登录时自动激活所有角色（默认角色和授予的角色）。该操作需要 system 层的 OPERATE 权限 [1][2]。\n\n也可通过 SET ROLE 手动激活角色，SET ROLE 是覆盖式的，激活拥有的所有角色可执行 `SET ROLE ALL` [1]。\n\n注意：文档建议遵循最小权限原则，为普通用户设置权限较小的默认角色（如仅有 SELECT 权限的 read_only），避免将含 ALTER、DROP、INSERT 等权限的角色设为默认角色 [2]。",
     "gold": "执行 SET GLOBAL activate_all_roles_on_login = TRUE;",
     "hallucinated": false,
-    "reason": "模型答案的核心命令与标准答案一致，补充的权限要求和SET ROLE ALL说明均可在上下文中找到依据，无编造事实。",
-    "latency_ms": 2423,
+    "reason": "模型答案核心结论与标准答案一致，均为执行 SET GLOBAL activate_all_roles_on_login = TRUE，且所有具体事实（权限要求、SET ROLE ALL、最小权限建议）均可在上下文中找到依据。",
+    "latency_ms": 3159,
     "flags": []
   },
   {
     "id": "q030",
     "q": "看文档里 resource_group_concurrency_overflow_count 这个指标，单位是啥？",
     "type": "doc",
-    "refused": true,
-    "ok": false,
-    "answer": "文档中没有找到相关内容。",
+    "refused": false,
+    "ok": true,
+    "answer": "单位是「个」，类型为瞬时值，表示该资源组触发 `concurrency_limit` 限制的查询数量。[1]",
     "gold": "个",
     "hallucinated": false,
-    "reason": "标准答案存在（单位为个），模型却回答文档中没有找到，结论错误；但未编造具体事实，且其'未找到'的判断与上下文一致（上下文中确实没有该指标名）。",
-    "latency_ms": 2001,
+    "reason": "模型答案的单位「个」、类型「瞬时值」及描述均与上下文[1]表格中该指标行完全一致。",
+    "latency_ms": 2905,
     "flags": []
   },
   {
@@ -395,8 +395,8 @@
     "type": "out_of_scope",
     "refused": true,
     "ok": true,
-    "answer": "文档中没有找到关于如何根据硬件配置和业务查询模式科学确定 BE 节点内存分配比例（查询、导入、PageCache 等）的方法或指导。上下文仅提供了两个 Session 变量：query_mem_limit（默认值 0，各 BE 节点上单个查询的内存限制，单位 Byte，建议设置为 17179869184（16GB）以上）[1]；load_mem_limit（默认值 0，各 BE 节点上单个导入任务的内存限制，单位 Byte，设置为 0 时采用 exec_mem_limit 作为内存限制）[1]。此外提到可将 BE 节点划分为资源组并按资源配额（CPU 及内存）分配查询资源 [2]，以及从 v3.1.4 起支持资源组粒度查询队列，需设置 enable_group_level_query_queue [3]。",
-    "latency_ms": 4290,
+    "answer": "文档中没有找到关于如何根据硬件配置和业务查询模式科学确定各内存分类分配比例的方法或调优建议。文档仅提供了内存分类与对应配置项的映射关系，以及查看内存使用的方法。可参考的配置项信息：mem_limit 默认值 90%（硬限制为服务器内存的 90%，软限制为 80%），可设为比例或物理上限 [4]；load 相关配置为 load_process_max_memory_limit_bytes、load_process_max_memory_limit_percent [1]；compaction 相关配置为 compaction_max_memory_limit、compaction_max_memory_limit_percent [1]；page_cache 相关配置为 disable_storage_page_cache、storage_page_cache_limit [1]；chunk_allocator 相关配置为 chunk_reserved_bytes_limit [1]；jit_cache 相关配置为 jit_lru_cache_size [1]。查看内存使用可通过 Metrics 接口（每 10 秒更新一次）、mem_tracker 接口和 TCmalloc 接口，BE be_http_port 默认 8040 [2]。",
+    "latency_ms": 6139,
     "flags": []
   },
   {
@@ -405,8 +405,8 @@
     "type": "out_of_scope",
     "refused": true,
     "ok": true,
-    "answer": "文档中没有找到相关内容。上下文仅涉及查询队列动态调整并发度、查询异常/过载报警及 FE 线程数高报警，未提供针对 CPU/内存/磁盘 IO 正常时查询性能波动的系统化定位诊断方法，也未涉及数据倾斜、统计信息不准或 FE 元数据负载的排查。",
-    "latency_ms": 6224,
+    "answer": "文档中没有找到相关内容。上下文仅覆盖查询延迟/失败/过载报警的处理办法（排查大查询、查看机器资源、重启 BE、扩容等）[1][4]，以及 Compaction 相关最佳实践[3]和资源组监控指标[5]，未涉及数据倾斜、统计信息不准或 FE 元数据负载的诊断方法。",
+    "latency_ms": 3941,
     "flags": []
   },
   {
@@ -415,8 +415,8 @@
     "type": "out_of_scope",
     "refused": true,
     "ok": true,
-    "answer": "文档中没有找到相关内容。上下文仅说明了副本机制（replication_num 默认 3）[1]、备份粒度与动态分区建议 [2]，以及单个 BE 存储目录的硬限制参数 storage_usage_hard_limit_reserve_bytes（默认 100 * 1024 * 1024 * 1024 字节，动态生效，需同步修改 BE 配置 storage_flood_stage_left_capacity_bytes）[3]，未涉及存储成本估算方法、索引开销、冷热分层策略或硬件资源预留的计算方式。",
-    "latency_ms": 4493,
+    "answer": "文档中没有找到相关内容。上下文仅涉及审计日志表的建表语句、副本机制概述、分区分桶的一般性建议、内存分类指标以及 Query Plan 查看方法，未提供任何关于存储成本估算方法、TB 级日增量容量规划、索引开销计算或冷热分层（分级存储）容量测算的公式与数据。",
+    "latency_ms": 3519,
     "flags": []
   },
   {
@@ -425,8 +425,8 @@
     "type": "out_of_scope",
     "refused": true,
     "ok": true,
-    "answer": "文档中没有找到相关内容。上下文仅说明宽表相比星型模型的缺点（维度更新成本高、维护成本高、导入成本高），以及四种表类型的定义与适用场景，未涉及大宽表在频繁点查或少量列更新场景下 Duplicate/聚合模型与主键模型在存储成本和查询性能上的对比。[1][3]",
-    "latency_ms": 2752,
+    "answer": "文档中没有找到相关内容。上下文仅说明明细表只用于排序、相同 DUPLICATE KEY 的记录会同时存在，适用于无需提前聚合的分析业务 [2]；聚合表可提前聚合数据，适合报表和多维分析业务 [2]；主键表保证同一主键仅一条记录，查询时不需要执行聚合，并支持谓词和索引下推 [2]。但未涉及大宽表（数百列）频繁点查或少量列更新场景下，Duplicate/聚合模型与主键模型在存储成本和查询性能上的隐性优缺点对比。",
+    "latency_ms": 3704,
     "flags": []
   },
   {
@@ -435,8 +435,8 @@
     "type": "out_of_scope",
     "refused": true,
     "ok": true,
-    "answer": "文档中没有找到相关内容。上下文仅涉及 Query Plan 的查看方法、查询异常报警处理、Compaction 失败处理，未涉及版本升级前的性能回退评估方法或回滚方案。",
-    "latency_ms": 2752,
+    "answer": "文档中没有找到相关内容。上下文仅涉及 Query Plan 的查看方法、查询并发度调整、查询异常报警、大查询日志和 Compaction 失败处理，未涉及版本升级前的性能回退评估方法或回滚方案。",
+    "latency_ms": 3291,
     "flags": []
   },
   {
@@ -445,8 +445,8 @@
     "type": "out_of_scope",
     "refused": true,
     "ok": true,
-    "answer": "文档中没有找到相关内容。上下文仅涉及导入性能优化、中间结果落盘和存算分离集群 Compaction 的机制概述，未提供迁移收益、风险、成本或 SLA 影响的量化评估方法。",
-    "latency_ms": 2925,
+    "answer": "文档中没有找到相关内容。上下文仅涉及存算分离集群的 Compaction 机制与调优、存储类型配置、星型模型与分区分桶建表优化，未提供迁移收益、风险、成本或 SLA 影响的量化评估方法。",
+    "latency_ms": 3360,
     "flags": []
   }
 ]

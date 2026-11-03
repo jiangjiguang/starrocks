@@ -24,32 +24,55 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from client import embed_one
-from retrieve import KEY_PATTERN, exact_search, keyword_search, merge, vector_search
+from retrieve import search
 
 ROOT = Path(__file__).resolve().parents[2]
+CHUNKS = ROOT / "data" / "parsed" / "chunks.jsonl"
 QUESTIONS = ROOT / "eval" / "questions.jsonl"
 OUT = ROOT / "eval" / "report.md"
 
 
 def retrieve_one(q: str, topk: int, hybrid: bool) -> list[dict]:
-    qv = embed_one(q)
-    rows = vector_search(qv, topk * 2, None)
-    if not hybrid:
-        return rows[:topk]
-    tokens = list(dict.fromkeys(KEY_PATTERN.findall(q)))
-    if tokens:
-        rows = merge(keyword_search(tokens, topk, None), rows, topk,
-                     exact_search(tokens, topk, None))
-    else:
-        rows = rows[:topk]
-    return rows
+    return search(q, topk, use_rerank=hybrid)
+
+
+def load_gold_meta() -> dict[str, dict]:
+    return {json.loads(l)["id"]: json.loads(l) for l in CHUNKS.open(encoding="utf-8")}
+
+
+GOLD_META: dict[str, dict] = load_gold_meta()
+
+
+def grade(item: dict, rows: list[dict]) -> tuple[bool, str]:
+    """三级判定：exact > section > source。
+
+    为什么不能只看 chunk id：
+        同一篇文档被切成多个 chunk，正确答案常落在相邻块里；
+        FE/BE 还有同名参数（sys_log_roll_num）。
+        只认 id 会把"答案就在隔壁"误判成完全没召回到。
+    """
+    got = {r["id"] for r in rows}
+    if got & set(item["gold_ids"]):
+        return True, "exact"
+
+    golds = [GOLD_META.get(g) for g in item["gold_ids"]]
+    golds = [g for g in golds if g]
+
+    for g in golds:
+        gs, gsrc = (g.get("section") or ""), (g.get("source") or "")
+        for r in rows:
+            rs, rsrc = (r.get("section") or ""), (r.get("source") or "")
+            if gs and rs and (gs.startswith(rs) or rs.startswith(gs)):
+                return True, "section"
+            if gsrc and gsrc == rsrc:
+                return True, "source"
+    return False, "miss"
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--topk", type=int, default=5)
-    ap.add_argument("--no-hybrid", action="store_true")
+    ap.add_argument("--no-hybrid", action="store_true", help="关掉 rerank，只看向量")
     ap.add_argument("--out", default=str(OUT))
     args = ap.parse_args()
 
@@ -58,6 +81,7 @@ def main() -> None:
     oos = [x for x in qs if not x["gold_ids"]]
 
     hits: dict[str, bool] = {}
+    levels: dict[str, str] = {}
     misses: list[dict] = []
     oos_min_dist: list[tuple[str, float]] = []
 
@@ -71,9 +95,10 @@ def main() -> None:
             print(f"  [{i}/{len(qs)}] oos  最近距离={best:.3f}  {item['q'][:40]}")
             continue
 
-        ok = bool(got & set(item["gold_ids"]))
+        ok, level = grade(item, rows)
         hits[item["id"]] = ok
-        if not ok:
+        levels[item["id"]] = level
+        if level == "miss":
             misses.append({"item": item, "got": [r["id"] for r in rows]})
         print(f"  [{i}/{len(qs)}] {'✅' if ok else '❌'}  {item['q'][:42]}")
 
@@ -139,7 +164,10 @@ def main() -> None:
     Path(args.out).write_text(report, encoding="utf-8")
 
     print("\n" + "=" * 50)
+    from collections import Counter
+    lv = Counter(levels.get(x["id"], "miss") for x in answerable)
     print(f"总召回率@{args.topk}: {overall:.1f}%  ({total_h}/{total_n})")
+    print(f"  分级: exact={lv['exact']}  section={lv['section']}  source={lv['source']}  miss={lv['miss']}")
     for t, (h, n) in by_type.items():
         print(f"  {t:<6}: {h / n * 100:5.1f}%  ({h}/{n})")
     print(f"  带名字  : {leak_h / leak_n * 100:5.1f}%  ({leak_h}/{leak_n})" if leak_n else "")

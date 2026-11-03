@@ -23,8 +23,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from client import chat, embed_one
-from retrieve import KEY_PATTERN, exact_search, keyword_search, merge, vector_search
+from client import chat
+from retrieve import search
 
 # 硬保险：距离远到这个程度，连模型都不用调
 HARD_DISTANCE_CUTOFF = 0.60
@@ -57,20 +57,8 @@ def strip_json(text: str) -> str:
     return text.strip()
 
 
-def retrieve(question: str, topk: int) -> list[dict]:
-    qv = embed_one(question)
-    rows = vector_search(qv, topk * 2, None)
-    tokens = list(dict.fromkeys(KEY_PATTERN.findall(question)))
-    if tokens:
-        rows = merge(
-            keyword_search(tokens, topk, None),
-            rows,
-            topk,
-            exact_search(tokens, topk, None),
-        )
-    else:
-        rows = rows[:topk]
-    return rows
+def retrieve(question: str, topk: int, use_rerank: bool = True) -> list[dict]:
+    return search(question, topk, use_rerank=use_rerank)
 
 
 def build_context(rows: list[dict]) -> str:

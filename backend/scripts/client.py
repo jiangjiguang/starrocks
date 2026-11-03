@@ -41,6 +41,10 @@ LLM_BASE = os.getenv("LLM_BASE_URL", "https://api.deepseek.com").rstrip("/")
 LLM_KEY = os.getenv("LLM_API_KEY", "")
 LLM_MODEL = os.getenv("LLM_MODEL", "deepseek-ai/DeepSeek-V4.1-Flash")
 
+RERANK_BASE = os.getenv("RERANK_BASE_URL", LLM_BASE).rstrip("/")
+RERANK_KEY = os.getenv("RERANK_API_KEY", LLM_KEY)
+RERANK_MODEL = os.getenv("RERANK_MODEL", "BAAI/bge-reranker-v2-m3")
+
 RETRY = 3
 
 
@@ -94,6 +98,27 @@ def chat(messages: list[dict], temperature: float = 0.0, max_tokens: int = 1024)
 
     data = _post(f"{LLM_BASE}/chat/completions", LLM_KEY, payload)
     return data["choices"][0]["message"]["content"]
+
+
+def rerank(query: str, documents: list[str], top_n: int | None = None) -> list[tuple[int, float]]:
+    """交叉编码重排，返回 [(原始下标, 分数)]，按分数降序。
+
+    和 embedding 的区别：
+        embedding 把两段文本分别编码、最后算余弦；
+        reranker 把 query 和 doc 拼成一个序列过 Transformer，逐 token 交互。
+        所以它分得清 "1347" 和 "1047"，而向量距离几乎一样。
+    """
+    payload: dict = {
+        "model": RERANK_MODEL,
+        "query": query,
+        "documents": documents,
+        "return_documents": False,
+    }
+    if top_n:
+        payload["top_n"] = top_n
+
+    data = _post(f"{RERANK_BASE}/rerank", RERANK_KEY, payload)
+    return [(it["index"], float(it["relevance_score"])) for it in data["results"]]
 
 
 def vec_literal(v: list[float]) -> str:

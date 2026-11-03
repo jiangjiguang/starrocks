@@ -20,7 +20,7 @@ import sys
 
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
 
-from client import embed_one, vec_literal
+from client import embed_one, rerank, vec_literal
 from db import connect
 
 # 从 query 里抽"精确键"：英文标识符 或 连续数字
@@ -124,34 +124,66 @@ def merge(keyword_rows: list[dict], vector_rows: list[dict], topk: int,
     return out[:topk]
 
 
+CANDIDATES = 20          # 召回候选数，给 rerank 足够的池子
+
+
+def search(
+    query: str,
+    topk: int = 5,
+    kind: str | None = None,
+    use_rerank: bool = True,
+    candidates: int = CANDIDATES,
+) -> list[dict]:
+    """两阶段检索：召回（向量＋精确键＋包含）→ 重排。
+
+    为什么先召回 20 条再重排：
+        召回用的双塔快但粗，20 条里通常 3-5 条真的是对的；
+        reranker 贵但细，只让它看这 20 条，性价比最高。
+    """
+    qv = embed_one(query)
+    vec_rows = vector_search(qv, candidates, kind)
+
+    tokens = list(dict.fromkeys(KEY_PATTERN.findall(query)))
+    exact_rows: list[dict] = []
+    kw_rows: list[dict] = []
+    if tokens:
+        exact_rows = exact_search(tokens, topk * 2, kind)
+        kw_rows = keyword_search(tokens, topk * 2, kind)
+
+    merged = merge(kw_rows, vec_rows, candidates, exact_rows)
+
+    if not use_rerank or len(merged) <= topk:
+        return merged[:topk]
+
+    scored = rerank(query, [r["text"] for r in merged], top_n=topk)
+    out: list[dict] = []
+    for idx, score in scored:
+        r = merged[idx]
+        out.append({**r, "rerank_score": score})
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("query")
     ap.add_argument("--topk", type=int, default=5)
     ap.add_argument("--kind", choices=["config", "error_code", "doc"])
-    ap.add_argument("--no-hybrid", action="store_true")
+    ap.add_argument("--no-rerank", action="store_true")
     args = ap.parse_args()
 
     print(f"问题：{args.query}\n")
-
-    qv = embed_one(args.query)
-    rows = vector_search(qv, args.topk * 2, args.kind)
-
-    tokens: list[str] = []
-    if not args.no_hybrid:
-        tokens = list(dict.fromkeys(KEY_PATTERN.findall(args.query)))
-        if tokens:
-            print(f"识别到精确键：{tokens}")
-            rows = merge(keyword_search(tokens, args.topk, args.kind), rows, args.topk,
-                         exact_search(tokens, args.topk, args.kind))
-        else:
-            rows = rows[: args.topk]
-    else:
-        rows = rows[: args.topk]
+    rows = search(args.query, args.topk, args.kind, use_rerank=not args.no_rerank)
+    if not args.no_rerank:
+        print("（已重排）\n")
 
     for i, r in enumerate(rows, 1):
-        flag = "★" if r["via"] == "keyword" else " "
-        print(f"{flag}[{i}] dist={r['distance']:.4f}  {r['id']}")
+        flag = {"keyword": "★", "exact": "◆"}.get(r["via"], " ")
+        score = (
+            f"rerank={r['rerank_score']:.3f}"
+            if "rerank_score" in r
+            else f"dist={r['distance']:.4f}"
+        )
+        print(f"{flag}[{i}] {score}  {r['id']}")
         print(f"     {r['section']}")
         preview = r["text"].replace("\n", " ")[:110]
         print(f"     {preview}...\n")
