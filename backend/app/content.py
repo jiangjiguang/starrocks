@@ -68,6 +68,9 @@ def build_sections() -> list[dict]:
         {"id": "ask", "group": "演示", "title": "在线问答", "subtitle": "Playground",
          "kind": "ask", "desc": "输入问题，看它怎么答——以及什么时候拒答"},
 
+        {"id": "history", "group": "演示", "title": "查询日志", "subtitle": "Query Logs",
+         "kind": "history", "desc": "刚才那些提问的记录：问了什么、答了什么、花了多久"},
+
         {"id": "goal", "group": "项目", "title": "项目概览", "subtitle": "Overview",
          "kind": "html", "desc": "给谁用、解决什么问题",
          "html": md_to_html(goal) or "<p class='muted'>待补充</p>"},
@@ -96,6 +99,4 @@ def build_sections() -> list[dict]:
          "kind": "html", "desc": "历史上踩过什么坑、根因、怎么修的",
          "html": _optimization_html()},
 
-        {"id": "history", "group": "工程", "title": "查询日志", "subtitle": "Query Logs",
-         "kind": "history", "desc": "谁问了什么、答了什么、花了多久"},
     ]

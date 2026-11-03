@@ -272,7 +272,7 @@ async function ask() {
             <pre>${esc(c.text)}</pre>
             ${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noreferrer">查看原文 →</a>` : ""}
           </details>`).join("")}
-        <div class="meta">耗时 ${d.latency_ms} ms · 引用 ${d.citations.length} 条${d.refused && d.reason ? " · 原因：" + esc(d.reason) : ""}</div>
+        <div class="meta">耗时 ${d.latency_ms} ms · 引用 ${d.citations.length} 条${d.refused && d.reason ? " · 原因：" + esc(d.reason) : ""} · <a href="#history" style="color:var(--accent);text-decoration:none">已记录到查询日志 →</a></div>
       </div>`;
   } catch (e) {
     document.getElementById("ans").style.display = "block";
@@ -393,6 +393,12 @@ function render(data) {
   const hash = location.hash.replace("#", "");
   show(SECTIONS.some(s => s.id === hash) ? hash : "ask");
 }
+
+// 支持页面内跳转（如"已记录到查询日志 →"）和浏览器前进/后退
+window.addEventListener("hashchange", () => {
+  const id = location.hash.replace("#", "");
+  if (SECTIONS.some(x => x.id === id)) show(id);
+});
 
 fetch("/api/sections").then(r => r.json()).then(render).catch(e => {
   document.getElementById("nav").innerHTML = '<div class="nav-item">加载失败</div>';
