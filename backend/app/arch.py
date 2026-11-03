@@ -137,3 +137,70 @@ def arch_svg() -> str:
 
     p.append("</svg>")
     return "".join(p)
+
+
+# ---------------------------------------------------------------- 延迟分解
+
+def latency_svg(perf: dict) -> str:
+    """横向条形图：单次问答的耗时分解 + 流式前后对比。
+
+    数据来自 eval/perf.json（由 scripts/bench.py 产出），不写死。
+    """
+    if not perf or "stages" not in perf:
+        return "<p class='muted'>暂无性能数据，先跑 scripts/bench.py</p>"
+
+    st = perf["stages"]
+    ttft = (perf.get("ttft") or {}).get("p50", 0)
+    total = (perf.get("total") or {}).get("p50", 0)
+
+    rows = [
+        ("LLM 生成", st.get("gen", 0), "#d9534f"),
+        ("rerank", st.get("rerank", 0), "#2d5bff"),
+        ("问题向量化", st.get("embed", 0), "#5b8def"),
+        ("向量检索", st.get("vector", 0), "#8fa3c8"),
+        ("关键词检索", st.get("keyword", 0), "#b6c2d6"),
+        ("精确键查询", st.get("exact", 0), "#cfd7e3"),
+    ]
+    total_ms = sum(v for _, v, _ in rows) or 1
+    scale = 620 / max(v for _, v, _ in rows)
+
+    W, ROW, X0, TOP = 1000, 42, 200, 74
+    p: list[str] = []
+    p.append(f'<svg viewBox="0 0 {W} 500" width="100%" role="img" '
+             f'aria-label="延迟分解" xmlns="http://www.w3.org/2000/svg" style="font-family:{FONT}">')
+
+    p.append(f'<text x="24" y="34" font-size="14" font-weight="600" fill="#1a1d23">'
+             f'单次问答的耗时分解（中位 {total_ms} ms）</text>')
+    p.append(f'<text x="24" y="54" font-size="11.5" fill="#6b7280">'
+             f'生成占 {st.get("gen", 0) / total_ms * 100:.0f}%——检索优化到 0 也只省 10%</text>')
+
+    for i, (name, val, color) in enumerate(rows):
+        y = TOP + i * ROW
+        w = max(3, val * scale)
+        p.append(f'<text x="{X0 - 14}" y="{y + 19}" text-anchor="end" font-size="12.5" '
+                 f'fill="#3b4250">{_esc(name)}</text>')
+        p.append(f'<rect x="{X0}" y="{y + 4}" width="{w:.1f}" height="22" rx="4" fill="{color}"/>')
+        p.append(f'<text x="{X0 + w + 10}" y="{y + 19}" font-size="12" fill="#6b7280">'
+                 f'{val} ms · {val / total_ms * 100:.0f}%</text>')
+
+    # ---- 流式前后 ----
+    base = TOP + len(rows) * ROW + 34
+    p.append(f'<text x="24" y="{base}" font-size="14" font-weight="600" fill="#1a1d23">'
+             f'感知延迟：流式前后</text>')
+    p.append(f'<line x1="24" y1="{base + 12}" x2="976" y2="{base + 12}" stroke="#e6e8ec"/>')
+
+    cmp_rows = [
+        ("流式前（等全部生成完）", total, "#c7ccd6"),
+        ("流式后（首字即显示）", ttft, "#0f9d58"),
+    ]
+    cscale = 620 / max(total or 1, 1)
+    for i, (name, val, color) in enumerate(cmp_rows):
+        y = base + 34 + i * ROW
+        w = max(3, val * cscale)
+        p.append(f'<text x="{X0 - 14}" y="{y + 19}" text-anchor="end" font-size="12.5" '
+                 f'fill="#3b4250">{_esc(name)}</text>')
+        p.append(f'<rect x="{X0}" y="{y + 4}" width="{w:.1f}" height="22" rx="4" fill="{color}"/>')
+        p.append(f'<text x="{X0 + w + 10}" y="{y + 19}" font-size="12" fill="#6b7280">{val} ms</text>')
+
+    p.append("</svg>")
+    return "".join(p)
