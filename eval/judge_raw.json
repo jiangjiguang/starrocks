@@ -1,0 +1,80 @@
+[
+  {
+    "id": "q001",
+    "q": "直方图采样比例默认是多少来着？",
+    "type": "fact",
+    "refused": false,
+    "ok": true,
+    "answer": "直方图默认采样比例为 0.1（histogram_sample_ratio）。相关参数：最大采样行数 histogram_max_sample_row_count 默认 10000000；默认分桶数 histogram_buckets_size 默认 64；MCV 数量 histogram_mcv_size 默认 100。",
+    "gold": "默认是 0.1",
+    "hallucinated": false,
+    "reason": "核心结论 0.1 与标准答案一致，补充的参数名和默认值均可在上下文中找到依据。",
+    "latency_ms": 2278,
+    "flags": []
+  },
+  {
+    "id": "q002",
+    "q": "default_num_rows_per_column_file_block 这个参数默认值是多少？",
+    "type": "fact",
+    "refused": false,
+    "ok": true,
+    "answer": "默认值是 1024，类型为 Int，属于 BE 存储模块配置项，支持动态修改 [1]。",
+    "gold": "默认值是 1024。",
+    "hallucinated": false,
+    "reason": "模型答案的默认值 1024、类型 Int、存储模块、动态修改均与上下文[1]一致。",
+    "latency_ms": 1728,
+    "flags": []
+  },
+  {
+    "id": "q003",
+    "q": "咱们FE/BE里那个thrift client默认多久重试一次啊？",
+    "type": "fact",
+    "refused": false,
+    "ok": true,
+    "answer": "BE 配置项 thrift_client_retry_interval_ms 控制 Thrift Client 的默认重试时间间隔，默认值为 100，单位为毫秒（Milliseconds），类型 Int，支持动态修改 [1]。FE 侧文档中没有找到同名重试间隔配置项；FE 仅有查询重试次数 max_query_retry_time（默认 2）[2] 和 Thrift 客户端链接空闲超时 thrift_client_timeout_ms（默认 5000 毫秒，非动态）[4]。",
+    "gold": "默认100毫秒重试一次。",
+    "hallucinated": false,
+    "reason": "核心结论 100ms 正确且具体配置值均来自上下文，但“FE 仅有/文档中没有”是对 FE 配置完整性的无依据断言。",
+    "latency_ms": 4231,
+    "flags": []
+  },
+  {
+    "id": "q004",
+    "q": "storage_usage_soft_limit_percent 默认值是多少？",
+    "type": "fact",
+    "refused": false,
+    "ok": true,
+    "answer": "默认值为 90 [1]。",
+    "gold": "90",
+    "hallucinated": false,
+    "reason": "上下文[1]明确显示 storage_usage_soft_limit_percent 默认值为 90，模型答案与标准答案一致且引用正确。",
+    "latency_ms": 1351,
+    "flags": []
+  },
+  {
+    "id": "q005",
+    "q": "咱们系统里单列下推的谓词数量限制是多少来着？",
+    "type": "fact",
+    "refused": false,
+    "ok": true,
+    "answer": "BE 配置项 max_pushdown_conditions_per_column，默认值 1024，类型 Int，动态生效。该参数表示单列上允许下推的最大谓词数量，超出数量限制时谓词不会下推到存储层。[1]",
+    "gold": "默认是1024个，超出就不下推了。",
+    "hallucinated": false,
+    "reason": "模型答案给出的配置项名、默认值1024、类型Int、动态生效及描述均与上下文[1]完全一致，核心结论与标准答案相符。",
+    "latency_ms": 2727,
+    "flags": []
+  },
+  {
+    "id": "q006",
+    "q": "想问下 write_buffer_size 这个参数默认值是多少啊？",
+    "type": "fact",
+    "refused": false,
+    "ok": true,
+    "answer": "write_buffer_size 默认值为 104857600（单位 Bytes），类型 Int，动态生效，作用为 MemTable 在内存中的 Buffer 大小，超过该限制会触发 Flush。[1]",
+    "gold": "默认值是 104857600 字节。",
+    "hallucinated": false,
+    "reason": "模型给出的默认值 104857600、单位 Bytes、类型 Int、动态生效及描述均与上下文 [1] 完全一致，与标准答案结论相同。",
+    "latency_ms": 1727,
+    "flags": []
+  }
+]

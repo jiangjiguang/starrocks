@@ -79,6 +79,34 @@ def build_context(rows: list[dict]) -> str:
     return "\n\n---\n\n".join(parts)
 
 
+def rag_answer(question: str, topk: int = 5) -> tuple[dict, list[dict]]:
+    """跑一次完整 RAG，返回 (结构化结果, 检索到的 rows)。"""
+    rows = retrieve(question, topk)
+
+    if not rows or rows[0]["distance"] > HARD_DISTANCE_CUTOFF:
+        return {
+            "answer": "文档中没有找到相关内容。",
+            "citations": [],
+            "refused": True,
+            "reason": "检索结果与问题距离过远",
+        }, rows
+
+    context = build_context(rows)
+    raw = chat(
+        [
+            {"role": "system", "content": SYSTEM},
+            {"role": "user", "content": USER_TMPL.format(context=context, question=question)},
+        ],
+        temperature=0.0,
+        max_tokens=800,
+    )
+    try:
+        result = json.loads(strip_json(raw))
+    except json.JSONDecodeError:
+        result = {"answer": raw, "citations": [], "refused": False, "reason": "解析失败"}
+    return result, rows
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("question")
@@ -99,21 +127,7 @@ def main() -> None:
         }
         latency = time.time() - t0
     else:
-        context = build_context(rows)
-        t1 = time.time()
-        raw = chat(
-            [
-                {"role": "system", "content": SYSTEM},
-                {"role": "user", "content": USER_TMPL.format(context=context, question=args.question)},
-            ],
-            temperature=0.0,
-            max_tokens=800,
-        )
-        t_gen = time.time() - t1
-        try:
-            result = json.loads(strip_json(raw))
-        except json.JSONDecodeError:
-            result = {"answer": raw, "citations": [], "refused": False, "reason": "解析失败，原始输出"}
+        result, rows = rag_answer(args.question, args.topk)
         latency = time.time() - t0
 
     if args.json:
