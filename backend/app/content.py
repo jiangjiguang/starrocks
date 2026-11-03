@@ -77,8 +77,9 @@ def build_sections() -> list[dict]:
          "html": md_to_html(goal) or "<p class='muted'>待补充</p>"},
 
         {"id": "dod", "group": "项目", "title": "质量评估", "subtitle": "Evaluation",
-         "kind": "html", "desc": "五条验收指标：目标 vs 实测",
-         "html": md_to_html(dod) or "<p class='muted'>待补充</p>"},
+         "kind": "html", "desc": "验收指标的目标与实测，以及延迟为什么是这个数",
+         "html": (md_to_html(dod) or "<p class='muted'>待补充</p>")
+                 + latency_svg(_read_json(EVAL / "perf.json"))},
 
         {"id": "data", "group": "项目", "title": "知识库", "subtitle": "Knowledge Base",
          "kind": "html", "desc": "语料范围、规模、结构与切分依据",
@@ -91,7 +92,6 @@ def build_sections() -> list[dict]:
         {"id": "design", "group": "工程", "title": "技术方案", "subtitle": "Architecture",
          "kind": "html", "desc": "切分、检索、重排、生成的选型与理由",
          "html": (arch_svg()
-                  + latency_svg(_read_json(EVAL / "perf.json"))
                   + timeline_svg(_read_json(EVAL / "perf.json"))
                   + md_to_html(design_md))},
 
