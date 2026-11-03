@@ -23,13 +23,13 @@
 
 ## 架构
 
-```
-文档(md) → 解析切分 → 1072 chunk → bge-m3 向量化 → pgvector(HNSW)
-                                                          ↓
-用户问题 → bge-m3 → 向量召回 20 + 精确键 → bge-reranker 重排 → top-5
-                                                          ↓
-                                          DeepSeek 生成（强制引用 + 拒答）
-```
+![架构图](docs/architecture.png)
+
+三段流水线：
+
+1. **离线建库**：64 个 md → 解析切分 → 1072 chunk → bge-m3 → pgvector(HNSW)
+2. **在线检索**：问题 → bge-m3 → 向量召回 top-20 ＋ 精确键 → rerank → top-5
+3. **生成**：拼 prompt（强制引用、允许拒答）→ DeepSeek → 答案 ＋ 出处
 
 ## 怎么跑
 

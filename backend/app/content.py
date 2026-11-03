@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from .arch import arch_svg
 from .md import md_to_html, split_sections
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -89,7 +90,7 @@ def build_sections() -> list[dict]:
 
         {"id": "design", "group": "工程", "title": "技术方案", "subtitle": "Architecture",
          "kind": "html", "desc": "切分、检索、重排、生成的选型与理由",
-         "html": md_to_html(design_md) or "<p class='muted'>待补充</p>"},
+         "html": arch_svg() + md_to_html(design_md)},
 
         {"id": "milestone", "group": "工程", "title": "迭代计划", "subtitle": "Roadmap",
          "kind": "html", "desc": "下一步做什么、怎么验收",
