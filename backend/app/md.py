@@ -24,11 +24,23 @@ def inline(s: str) -> str:
     return s
 
 
+SENTINEL = "\u0001"
+
+
+def _split_row(row: str) -> list[str]:
+    """按 | 切单元格，但要放过转义的 \\|（表格里写代码时会用到）。"""
+    r = row.strip()
+    if r.startswith("|"):
+        r = r[1:]
+    if r.endswith("|"):
+        r = r[:-1]
+    r = r.replace("\\|", SENTINEL)
+    return [c.replace(SENTINEL, "|").strip() for c in r.split("|")]
+
+
 def _table(rows: list[str]) -> str:
-    head = [c.strip() for c in rows[0].strip().strip("|").split("|")]
-    body = []
-    for r in rows[2:]:
-        body.append([c.strip() for c in r.strip().strip("|").split("|")])
+    head = _split_row(rows[0])
+    body = [_split_row(r) for r in rows[2:]]
 
     out = ["<table><thead><tr>"]
     out += [f"<th>{inline(c)}</th>" for c in head]

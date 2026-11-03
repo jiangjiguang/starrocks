@@ -204,3 +204,84 @@ def latency_svg(perf: dict) -> str:
 
     p.append("</svg>")
     return "".join(p)
+
+
+def timeline_svg(perf: dict) -> str:
+    """瀑布式时序图：从按下回车到看见第一个字，每步占多久。"""
+    if not perf or "stages" not in perf:
+        return ""
+
+    st = perf["stages"]
+    ttft = (perf.get("ttft") or {}).get("p50", 0)
+    embed, vec, ex, kw, rr, gen = (st.get("embed", 0), st.get("vector", 0), st.get("exact", 0),
+                                   st.get("keyword", 0), st.get("rerank", 0), st.get("gen", 0))
+    retrieval = embed + vec + ex + kw + rr
+    total = max(retrieval + gen, ttft)
+
+    X0, X1 = 190, 892
+    scale = (X1 - X0) / total
+    ROW, TOP = 42, 92
+    W = 1000
+
+    def tx(ms: float) -> float:
+        return X0 + ms * scale
+
+    p: list[str] = []
+    p.append(f'<svg viewBox="0 0 {W} 430" width="100%" role="img" aria-label="单次请求时序" '
+             f'xmlns="http://www.w3.org/2000/svg" style="font-family:{FONT}">')
+    p.append(f'<defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" '
+             f'markerHeight="6" orient="auto-start-reverse">'
+             f'<path d="M0,0 L10,5 L0,10 z" fill="#0f9d58"/></marker></defs>')
+
+    p.append(f'<text x="24" y="30" font-size="14" font-weight="600" fill="#1a1d23">'
+             f'单次请求时序：从按下回车到看见第一个字</text>')
+    p.append(f'<text x="24" y="50" font-size="11.5" fill="#6b7280">'
+             f'检索共 {retrieval} ms，生成首字再花 {ttft - retrieval} ms——'
+             f'用户在第 {ttft} ms 看到第一个字</text>')
+
+    # 时间轴
+    for t in range(0, int(total) + 1, 400):
+        x = tx(t)
+        p.append(f'<line x1="{x:.1f}" y1="74" x2="{x:.1f}" y2="{TOP + 5 * ROW - 8}" '
+                 f'stroke="#eef0f4"/>')
+        p.append(f'<text x="{x:.1f}" y="84" text-anchor="middle" font-size="10.5" '
+                 f'fill="#9aa1ad">{t}</text>')
+
+    rows = [
+        ("① 问题向量化", 0, embed, "#5b8def"),
+        ("② 向量检索", embed, vec, "#8fa3c8"),
+        ("③ 精确键 + 关键词", embed + vec, ex + kw, "#b6c2d6"),
+        ("④ rerank", embed + vec + ex + kw, rr, "#2d5bff"),
+        ("⑤ 生成", retrieval, gen, "#d9534f"),
+    ]
+
+    for i, (name, start, dur, color) in enumerate(rows):
+        y = TOP + i * ROW
+        x1, x2 = tx(start), tx(start + max(dur, 6))
+        p.append(f'<text x="{X0 - 14}" y="{y + 19}" text-anchor="end" font-size="12.5" '
+                 f'fill="#3b4250">{_esc(name)}</text>')
+        p.append(f'<rect x="{x1:.1f}" y="{y + 4}" width="{max(3, x2 - x1):.1f}" height="22" '
+                 f'rx="4" fill="{color}"/>')
+        if i == len(rows) - 1:      # 最后一条：数字写进条内，外面没空间了
+            p.append(f'<text x="{x2 - 10:.1f}" y="{y + 19}" text-anchor="end" '
+                     f'font-size="11.5" font-weight="600" fill="#ffffff">{dur} ms</text>')
+        else:
+            p.append(f'<text x="{x2 + 9:.1f}" y="{y + 19}" font-size="11.5" fill="#6b7280">'
+                     f'{dur} ms</text>')
+
+    # 首字竖线
+    hx = tx(ttft)
+    p.append(f'<line x1="{hx:.1f}" y1="74" x2="{hx:.1f}" y2="{TOP + 5 * ROW + 2}" '
+             f'stroke="#0f9d58" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah2)"/>')
+    p.append(f'<text x="{hx + 8:.1f}" y="{TOP + 5 * ROW + 18}" font-size="11.5" '
+             f'font-weight="600" fill="#0f9d58">首字 {ttft} ms</text>')
+
+    # 结束标记
+    ex_ = tx(total)
+    p.append(f'<line x1="{ex_:.1f}" y1="74" x2="{ex_:.1f}" y2="{TOP + 5 * ROW - 8}" '
+             f'stroke="#c7ccd6" stroke-dasharray="4 4"/>')
+    p.append(f'<text x="{ex_ - 6:.1f}" y="{TOP + 5 * ROW + 18}" text-anchor="end" '
+             f'font-size="11.5" fill="#6b7280">结束 {total} ms</text>')
+
+    p.append("</svg>")
+    return "".join(p)
