@@ -46,8 +46,17 @@
   }
   .nav-item:hover { background: #f1f3f7; }
   .nav-item.active { background: #eaf0ff; color: var(--accent); font-weight: 600; }
-  .nav-item .dot { width: 6px; height: 6px; border-radius: 50%; background: #cfd4dd; flex: 0 0 auto; }
+  .nav-item .dot { width: 6px; height: 6px; border-radius: 50%; background: #cfd4dd; flex: 0 0 auto; margin-top: 6px; }
   .nav-item.active .dot { background: var(--accent); }
+  .nav-item .txt { display: flex; flex-direction: column; line-height: 1.35; min-width: 0; }
+  .nav-item .t { font-size: 13.6px; }
+  .nav-item .s { font-size: 10.5px; color: #9aa1ad; letter-spacing: .2px; }
+  .nav-item.active .s { color: #7d94e0; }
+  .nav-group {
+    font-size: 10.5px; letter-spacing: 1.2px; color: #a2a8b4;
+    padding: 14px 12px 6px; text-transform: uppercase;
+  }
+  .nav-group:first-child { padding-top: 4px; }
 
   .sidefoot { padding: 14px 20px 18px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); line-height: 1.8; }
   .sidefoot b { color: var(--ink); font-weight: 600; }
@@ -324,7 +333,8 @@ function show(id) {
   if (!s) return;
   document.querySelectorAll(".nav-item").forEach(el =>
     el.classList.toggle("active", el.dataset.id === id));
-  document.getElementById("title").textContent = s.title;
+  document.getElementById("title").innerHTML =
+    esc(s.title) + (s.subtitle ? ` <span style="font-size:13px;color:#9aa1ad;font-weight:400;letter-spacing:.3px">${esc(s.subtitle)}</span>` : "");
   document.getElementById("desc").textContent = s.desc || "";
 
   const panel = document.getElementById("panel");
@@ -347,8 +357,24 @@ function render(data) {
   SECTIONS = data.sections || [];
   DOD = data.dod || [];
 
-  document.getElementById("nav").innerHTML = SECTIONS.map(s =>
-    `<div class="nav-item" data-id="${s.id}"><span class="dot"></span>${esc(s.title)}</div>`).join("");
+  const byGroup = [];
+  SECTIONS.forEach(s => {
+    const g = s.group || "其他";
+    let bucket = byGroup.find(b => b.name === g);
+    if (!bucket) { bucket = { name: g, items: [] }; byGroup.push(bucket); }
+    bucket.items.push(s);
+  });
+
+  document.getElementById("nav").innerHTML = byGroup.map(b => `
+    <div class="nav-group">${esc(b.name)}</div>
+    ${b.items.map(s => `
+      <div class="nav-item" data-id="${s.id}">
+        <span class="dot"></span>
+        <span class="txt">
+          <span class="t">${esc(s.title)}</span>
+          ${s.subtitle ? `<span class="s">${esc(s.subtitle)}</span>` : ""}
+        </span>
+      </div>`).join("")}`).join("");
   document.querySelectorAll(".nav-item").forEach(el => {
     el.onclick = () => show(el.dataset.id);
   });

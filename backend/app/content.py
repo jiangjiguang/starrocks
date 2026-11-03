@@ -65,23 +65,37 @@ def build_sections() -> list[dict]:
     design_md = "\n\n".join(design_bits) or ""
 
     return [
-        {"id": "ask", "title": "提问", "kind": "ask",
-         "desc": "输入问题，看它怎么答"},
-        {"id": "goal", "title": "项目目标", "kind": "html",
+        {"id": "ask", "group": "演示", "title": "在线问答", "subtitle": "Playground",
+         "kind": "ask", "desc": "输入问题，看它怎么答——以及什么时候拒答"},
+
+        {"id": "goal", "group": "项目", "title": "项目概览", "subtitle": "Overview",
+         "kind": "html", "desc": "给谁用、解决什么问题",
          "html": md_to_html(goal) or "<p class='muted'>待补充</p>"},
-        {"id": "data", "title": "数据源", "kind": "html",
-         "html": md_to_html(data) or "<p class='muted'>待补充</p>"},
-        {"id": "boundary", "title": "边界", "kind": "html",
-         "html": md_to_html(boundary) or "<p class='muted'>待补充</p>"},
-        {"id": "dod", "title": "DoD", "kind": "html",
+
+        {"id": "dod", "group": "项目", "title": "质量评估", "subtitle": "Evaluation",
+         "kind": "html", "desc": "五条验收指标：目标 vs 实测",
          "html": md_to_html(dod) or "<p class='muted'>待补充</p>"},
-        {"id": "design", "title": "方案设计", "kind": "html",
+
+        {"id": "data", "group": "项目", "title": "知识库", "subtitle": "Knowledge Base",
+         "kind": "html", "desc": "语料范围、规模、结构与切分依据",
+         "html": md_to_html(data) or "<p class='muted'>待补充</p>"},
+
+        {"id": "boundary", "group": "项目", "title": "能力边界", "subtitle": "Scope",
+         "kind": "html", "desc": "能答什么、不能答什么、答不了时怎么处理",
+         "html": md_to_html(boundary) or "<p class='muted'>待补充</p>"},
+
+        {"id": "design", "group": "工程", "title": "技术方案", "subtitle": "Architecture",
+         "kind": "html", "desc": "切分、检索、重排、生成的选型与理由",
          "html": md_to_html(design_md) or "<p class='muted'>待补充</p>"},
-        {"id": "milestone", "title": "里程碑", "kind": "html",
+
+        {"id": "milestone", "group": "工程", "title": "迭代计划", "subtitle": "Roadmap",
+         "kind": "html", "desc": "下一步做什么、怎么验收",
          "html": md_to_html(milestone) or "<p class='muted'>待补充</p>"},
-        {"id": "history", "title": "提问记录", "kind": "history",
-         "desc": "谁问了什么、答了什么、花了多久"},
-        {"id": "optimization", "title": "优化列表", "kind": "html",
-         "desc": "历史上遇到过什么、根因是什么、怎么修的",
+
+        {"id": "optimization", "group": "工程", "title": "问题台账", "subtitle": "Issue Log",
+         "kind": "html", "desc": "历史上踩过什么坑、根因、怎么修的",
          "html": _optimization_html()},
+
+        {"id": "history", "group": "工程", "title": "查询日志", "subtitle": "Query Logs",
+         "kind": "history", "desc": "谁问了什么、答了什么、花了多久"},
     ]
