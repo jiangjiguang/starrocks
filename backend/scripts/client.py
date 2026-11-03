@@ -121,5 +121,48 @@ def rerank(query: str, documents: list[str], top_n: int | None = None) -> list[t
     return [(it["index"], float(it["relevance_score"])) for it in data["results"]]
 
 
+def chat_stream(messages: list[dict], temperature: float = 0.0, max_tokens: int = 800):
+    """流式生成：逐个 yield 文本增量。
+
+    注意：流式必须走 OpenAI 兼容的 SSE（`data: {...}` 行），
+    不能用 _post 的普通请求——那个要等全部生成完才返回，TTFT 等于总时长。
+    """
+    payload: dict = {
+        "model": LLM_MODEL,
+        "messages": messages,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+        "stream": True,
+    }
+    if os.getenv("LLM_ENABLE_THINKING", "false").lower() in ("false", "0", "no"):
+        payload["enable_thinking"] = False
+
+    headers = {"Authorization": f"Bearer {LLM_KEY}", "Content-Type": "application/json"}
+    with httpx.Client(timeout=120) as client:
+        with client.stream("POST", f"{LLM_BASE}/chat/completions",
+                           headers=headers, json=payload) as resp:
+            if resp.status_code != 200:
+                body = resp.read().decode("utf-8", "ignore")[:300]
+                raise RuntimeError(f"HTTP {resp.status_code}: {body}")
+
+            for line in resp.iter_lines():
+                if not line or not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if data == "[DONE]":
+                    break
+                try:
+                    obj = json.loads(data)
+                except json.JSONDecodeError:
+                    continue
+                choices = obj.get("choices") or []
+                if not choices:
+                    continue
+                delta = choices[0].get("delta") or {}
+                piece = delta.get("content")
+                if piece:
+                    yield piece
+
+
 def vec_literal(v: list[float]) -> str:
     return "[" + ",".join(f"{x:.6f}" for x in v) + "]"

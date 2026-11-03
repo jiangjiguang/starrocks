@@ -254,32 +254,87 @@ async function ask() {
   if (!q) return;
   const btn = document.getElementById("go");
   btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+
+  const box = document.getElementById("ans");
+  box.style.display = "block";
+  box.innerHTML = `
+    <div class="ans" id="ansInner">
+      <div class="label" id="ansLabel">回答</div>
+      <div class="body" id="live"></div>
+      <div id="cites"></div>
+      <div class="meta" id="ansMeta">检索中…</div>
+    </div>`;
+
+  const live = document.getElementById("live");
+  const meta = document.getElementById("ansMeta");
+  let answer = "";
+
   try {
-    const r = await fetch("/api/ask", {
-      method: "POST", headers: { "Content-Type": "application/json" },
+    const resp = await fetch("/api/ask_stream", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question: q, topk: 5 }),
     });
-    const d = await r.json();
-    const box = document.getElementById("ans");
-    box.style.display = "block";
-    box.innerHTML = `
-      <div class="ans ${d.refused ? "refused" : ""}">
-        <div class="label">${d.refused ? "拒答" : "回答"}</div>
-        <div class="body">${esc(d.answer)}</div>
-        ${d.citations.map(c => `
-          <details>
-            <summary>[${c.n}] ${esc(c.section)} <span class="cid">${esc(c.id)}</span></summary>
-            <pre>${esc(c.text)}</pre>
-            ${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noreferrer">查看原文 →</a>` : ""}
-          </details>`).join("")}
-        <div class="meta">耗时 ${d.latency_ms} ms · 引用 ${d.citations.length} 条${d.refused && d.reason ? " · 原因：" + esc(d.reason) : ""} · <a href="#history" style="color:var(--accent);text-decoration:none">已记录到查询日志 →</a></div>
-      </div>`;
+    if (!resp.ok || !resp.body) throw new Error("HTTP " + resp.status);
+
+    const reader = resp.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+
+      let cut;
+      while ((cut = buf.indexOf("\n\n")) >= 0) {
+        const raw = buf.slice(0, cut);
+        buf = buf.slice(cut + 2);
+
+        let ev = "", data = "";
+        for (const line of raw.split("\n")) {
+          if (line.startsWith("event:")) ev = line.slice(6).trim();
+          else if (line.startsWith("data:")) data += line.slice(5).trim();
+        }
+        if (!data) continue;
+
+        let obj;
+        try { obj = JSON.parse(data); } catch { continue; }
+
+        if (ev === "delta") {
+          answer += obj.text;
+          live.textContent = answer;
+        } else if (ev === "meta") {
+          meta.textContent = `检索 ${obj.retrieval_ms} ms · 正在生成…`;
+        } else if (ev === "done") {
+          finish(obj, live, meta);
+        }
+      }
+    }
   } catch (e) {
-    document.getElementById("ans").style.display = "block";
-    document.getElementById("ans").textContent = "请求失败：" + e;
+    live.textContent = answer || "请求失败：" + e;
+    meta.textContent = "流式失败：" + e;
   } finally {
     btn.disabled = false; btn.textContent = "提问";
   }
+}
+
+function finish(d, live, meta) {
+  const inner = document.getElementById("ansInner");
+  inner.classList.toggle("refused", !!d.refused);
+  document.getElementById("ansLabel").textContent = d.refused ? "拒答" : "回答";
+  if (!live.textContent) live.textContent = d.answer;
+
+  document.getElementById("cites").innerHTML = (d.citations || []).map(c => `
+    <details>
+      <summary>[${c.n}] ${esc(c.section)} <span class="cid">${esc(c.id)}</span></summary>
+      <pre>${esc(c.text || "")}</pre>
+      ${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noreferrer">查看原文 →</a>` : ""}
+    </details>`).join("");
+
+  meta.innerHTML =
+    `首字 <b>${d.ttft_ms}</b> ms · 总 <b>${d.total_ms}</b> ms · 检索 ${d.retrieval_ms} ms · 引用 ${(d.citations || []).length} 条` +
+    ` · <a href="#history" style="color:var(--accent);text-decoration:none">已记录到查询日志 →</a>`;
 }
 
 function historyPanel() {
