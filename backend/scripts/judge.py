@@ -142,21 +142,14 @@ def main() -> None:
             print(f"  [{i}/{len(items)}] oos {'✅拒答' if ok_refuse else '❌硬答'}  {item['q'][:36]}")
             continue
 
-        if refused:                                    # 该答却拒答
-            rows_out.append({
-                "id": item["id"], "q": item["q"], "type": item["type"],
-                "refused": True, "ok": False, "answer": answer,
-                "latency_ms": int(latency * 1000), "flags": ["该答未答"],
-            })
-            print(f"  [{i}/{len(items)}] ❌拒答  {item['q'][:36]}")
-            continue
-
+        # 注意：refused=true 不代表一定错——模型可能给了部分正确信息后又标了拒答。
+        # 所以不短路，一律交给评审判断"核心结论对不对"。
         verdict = judge_one(item, answer, context)
         flags = rule_flags(answer, context)
         ok = bool(verdict.get("correct"))
         rows_out.append({
             "id": item["id"], "q": item["q"], "type": item["type"],
-            "refused": False, "ok": ok, "answer": answer,
+            "refused": refused, "ok": ok, "answer": answer,
             "gold": item.get("gold_answer", ""),
             "hallucinated": bool(verdict.get("hallucinated")),
             "reason": verdict.get("reason", ""),

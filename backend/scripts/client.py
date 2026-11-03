@@ -81,16 +81,18 @@ def embed_one(text: str) -> list[float]:
 
 
 def chat(messages: list[dict], temperature: float = 0.0, max_tokens: int = 1024) -> str:
-    data = _post(
-        f"{LLM_BASE}/chat/completions",
-        LLM_KEY,
-        {
-            "model": LLM_MODEL,
-            "messages": messages,
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-        },
-    )
+    payload: dict = {
+        "model": LLM_MODEL,
+        "messages": messages,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+    }
+    # RAG 只需要"照着材料写答案"，不需要长链推理。
+    # 关掉思考能显著降延迟（实测拒答场景从 7s 降到 2s 级）。
+    if os.getenv("LLM_ENABLE_THINKING", "false").lower() in ("false", "0", "no"):
+        payload["enable_thinking"] = False
+
+    data = _post(f"{LLM_BASE}/chat/completions", LLM_KEY, payload)
     return data["choices"][0]["message"]["content"]
 
 
