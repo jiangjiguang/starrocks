@@ -7,6 +7,8 @@
 from __future__ import annotations
 
 import json
+import re
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .arch import arch_svg, latency_svg, timeline_svg
@@ -40,10 +42,41 @@ def _pick(sections: dict[str, str], *keys: str) -> str:
 
 # ---------------------------------------------------------------- 优化列表
 
+def _count_rows(text: str) -> int:
+    """数表格数据行：以 `| 数字 |` 开头的行（表头是 `| # |`，分隔行是 `|---|`）。"""
+    return len(re.findall(r"^\|\s*\d+\s*\|", text, flags=re.M))
+
+
 def _optimization_html() -> str:
-    """直接读 docs/04-issues.md —— 台账是唯一事实来源，页面不重复维护。"""
-    md = _read(DOCS / "04-issues.md")
-    return md_to_html(md) if md.strip() else "<p class='muted'>待补充</p>"
+    """直接读 docs/04-issues.md —— 台账是唯一事实来源，户页面不重复维护。
+
+    标题里的"N 项"和顶部状态条都**自动统计**，避免手写数字和实际条目对不上。
+    """
+    path = DOCS / "04-issues.md"
+    md = _read(path)
+    if not md.strip():
+        return "<p class='muted'>待补充</p>"
+
+    split_at = md.find("## 二、待解决")
+    fixed = _count_rows(md[:split_at]) if split_at > 0 else _count_rows(md)
+    todo = _count_rows(md[split_at:]) if split_at > 0 else 0
+
+    md = re.sub(r"## 一、已修复（\d+ 项）", f"## 一、已修复（{fixed} 项）", md)
+    md = re.sub(r"## 二、待解决（\d+ 项）", f"## 二、待解决（{todo} 项）", md)
+
+    tz = timezone(timedelta(hours=8))
+    updated = datetime.fromtimestamp(path.stat().st_mtime, tz).strftime("%Y-%m-%d")
+
+    bar = (
+        '<div class="issue-bar">'
+        f'<span>最后更新 <b>{updated}</b></span>'
+        '<span class="sep">·</span>'
+        f'<span>已修复 <b>{fixed}</b></span>'
+        '<span class="sep">·</span>'
+        f'<span>待解决 <b>{todo}</b></span>'
+        '</div>'
+    )
+    return bar + md_to_html(md)
 
 
 # ---------------------------------------------------------------- 组装
