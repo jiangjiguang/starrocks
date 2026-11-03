@@ -132,6 +132,27 @@
   details a { font-size: 12px; color: var(--accent); text-decoration: none; }
 
   .empty { color: var(--muted); font-size: 13px; }
+
+  /* 提问记录 */
+  .bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  .bar .stat { font-size: 13px; color: var(--muted); }
+  .bar .stat b { color: var(--ink); font-size: 15px; }
+  .bar button.ghost { padding: 6px 14px; border: 1px solid var(--line); border-radius: 9px;
+                      background: #fff; font: inherit; font-size: 13px; cursor: pointer; color: #3b4250; }
+  .bar button.ghost:hover { background: #f5f6f9; }
+  .hist { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .hist th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px;
+             padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .hist td { padding: 10px; border-bottom: 1px solid #f0f2f5; vertical-align: top; }
+  .hist tr:hover td { background: #fafbfd; }
+  .hist .q { font-weight: 500; }
+  .hist .ans { margin-top: 5px; color: var(--muted); font-size: 12.5px; white-space: pre-wrap; }
+  .hist .ts { color: var(--muted); font-size: 12px; white-space: nowrap; font-family: ui-monospace, Menlo, monospace; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 11px; white-space: nowrap; }
+  .badge.ok { background: var(--okbg); color: var(--ok); }
+  .badge.bad { background: var(--badbg); color: var(--bad); }
+  .hist .cite { color: var(--muted); font-size: 12px; }
+  .hist .mono { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
   .spin { display: inline-block; width: 13px; height: 13px; border: 2px solid #fff6;
           border-top-color: #fff; border-radius: 50%; animation: s .7s linear infinite; }
   @keyframes s { to { transform: rotate(360deg); } }
@@ -252,7 +273,53 @@ async function ask() {
   }
 }
 
+function historyPanel() {
+  return `
+    <div class="card">
+      <div class="bar">
+        <button class="ghost" id="refresh">刷新</button>
+        <span class="stat" id="hstats">加载中…</span>
+      </div>
+      <div id="hlist" class="empty">加载中…</div>
+    </div>`;
+}
+
+async function loadHistory() {
+  const box = document.getElementById("hlist");
+  if (!box) return;
+  try {
+    const r = await fetch("/api/history?limit=100");
+    const d = await r.json();
+    document.getElementById("hstats").innerHTML =
+      `共 <b>${d.total}</b> 次提问 · 拒答 <b>${d.refused}</b> 次 · 平均 <b>${d.avg_latency}</b> ms`;
+
+    if (!d.items.length) { box.className = "empty"; box.textContent = "还没有记录，去「提问」页问一句试试。"; return; }
+    box.className = "";
+    box.innerHTML = `<table class="hist">
+      <thead><tr><th>时间</th><th>问题 / 答案</th><th>状态</th><th>耗时</th><th>引用</th><th>最高分</th></tr></thead>
+      <tbody>${d.items.map(i => `
+        <tr>
+          <td class="ts">${esc((i.ts || "").slice(5, 19).replace("T", " "))}</td>
+          <td>
+            <div class="q">${esc(i.question)}</div>
+            <div class="ans">${esc((i.answer || "").slice(0, 160))}${(i.answer || "").length > 160 ? "…" : ""}</div>
+            ${(i.citations || []).length ? `<div class="cite">引用：${i.citations.map(c => esc(c.section)).join(" ｜ ")}</div>` : ""}
+          </td>
+          <td><span class="badge ${i.refused ? "bad" : "ok"}">${i.refused ? "拒答" : "正常"}</span></td>
+          <td class="mono">${i.latency_ms} ms</td>
+          <td class="mono">${i.n_citations ?? 0}</td>
+          <td class="mono">${i.top_score != null ? i.top_score.toFixed(3) : "—"}</td>
+        </tr>`).join("")}</tbody></table>`;
+  } catch (e) {
+    box.className = "empty";
+    box.textContent = "加载失败：" + e;
+  }
+}
+
+let histTimer = null;
+
 function show(id) {
+  if (histTimer) { clearInterval(histTimer); histTimer = null; }
   const s = SECTIONS.find(x => x.id === id);
   if (!s) return;
   document.querySelectorAll(".nav-item").forEach(el =>
@@ -264,6 +331,11 @@ function show(id) {
   if (s.kind === "ask") {
     panel.innerHTML = askPanel();
     bindAsk();
+  } else if (s.kind === "history") {
+    panel.innerHTML = historyPanel();
+    document.getElementById("refresh").onclick = loadHistory;
+    loadHistory();
+    histTimer = setInterval(loadHistory, 8000);
   } else {
     const head = id === "dod" ? metricCards() : "";
     panel.innerHTML = `<div class="card prose">${head}${s.html}</div>`;

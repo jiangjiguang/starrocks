@@ -127,6 +127,8 @@ def build_sections() -> list[dict]:
          "html": md_to_html(design_md) or "<p class='muted'>待补充</p>"},
         {"id": "milestone", "title": "里程碑", "kind": "html",
          "html": md_to_html(milestone) or "<p class='muted'>待补充</p>"},
+        {"id": "history", "title": "提问记录", "kind": "history",
+         "desc": "谁问了什么、答了什么、花了多久"},
         {"id": "optimization", "title": "优化列表", "kind": "html",
          "html": md_to_html(_optimization_html())},
     ]

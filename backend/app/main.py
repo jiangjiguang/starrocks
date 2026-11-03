@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import json
 import sys
+import threading
 import time
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -30,6 +32,31 @@ from answer import rag_answer  # noqa: E402
 from .content import build_sections  # noqa: E402
 
 app = FastAPI(title="rag-knowledge", version="0.1.0")
+
+LOG = ROOT / "data" / "logs" / "ask.jsonl"
+_log_lock = threading.Lock()
+TZ = timezone(timedelta(hours=8))
+
+
+def log_ask(rec: dict) -> None:
+    """追加一条提问记录。JSONL 一行一条，方便直接 tail / grep。"""
+    LOG.parent.mkdir(parents=True, exist_ok=True)
+    with _log_lock:
+        with LOG.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+
+def read_history(limit: int = 100) -> list[dict]:
+    if not LOG.exists():
+        return []
+    lines = [l for l in LOG.read_text(encoding="utf-8").splitlines() if l.strip()]
+    out = []
+    for line in lines[-limit:]:
+        try:
+            out.append(json.loads(line))
+        except json.JSONDecodeError:
+            continue
+    return list(reversed(out))
 
 
 class AskRequest(BaseModel):
@@ -148,13 +175,42 @@ def api_ask(req: AskRequest) -> dict:
                 "score": r.get("rerank_score"),
             })
 
-    return {
+    payload = {
         "question": req.question,
         "answer": result.get("answer", ""),
         "refused": bool(result.get("refused")),
         "reason": result.get("reason", ""),
         "citations": cites,
         "latency_ms": elapsed,
+    }
+
+    log_ask({
+        "ts": datetime.now(TZ).isoformat(timespec="seconds"),
+        "question": req.question,
+        "answer": payload["answer"],
+        "refused": payload["refused"],
+        "reason": payload["reason"],
+        "latency_ms": elapsed,
+        "topk": req.topk,
+        "n_citations": len(cites),
+        "citations": [{"id": c["id"], "section": c["section"], "score": c["score"]} for c in cites],
+        "top_score": max([c["score"] for c in cites if c["score"] is not None], default=None),
+    })
+
+    return payload
+
+
+@app.get("/api/history")
+def api_history(limit: int = 100) -> dict:
+    items = read_history(limit)
+    total = 0
+    if LOG.exists():
+        total = sum(1 for _ in LOG.open(encoding="utf-8"))
+    return {
+        "total": total,
+        "items": items,
+        "refused": sum(1 for i in items if i.get("refused")),
+        "avg_latency": int(sum(i.get("latency_ms", 0) for i in items) / len(items)) if items else 0,
     }
 
 
