@@ -29,7 +29,7 @@ KEY_PATTERN = re.compile(r"[A-Za-z_][A-Za-z0-9_]{2,}|\b\d{2,5}\b")
 
 def vector_search(query_vec: list[float], topk: int, kind: str | None) -> list[dict]:
     sql = """
-        SELECT id, kind, section, source, text,
+        SELECT id, kind, section, source, url, text,
                embedding <=> %s::vector AS distance
         FROM chunks
         {where}
@@ -56,7 +56,7 @@ def exact_search(tokens: list[str], topk: int, kind: str | None) -> list[dict]:
     if not tokens:
         return []
     sql = f"""
-        SELECT id, kind, section, source, text, 0.0::float AS distance
+        SELECT id, kind, section, source, url, text, 0.0::float AS distance
         FROM chunks
         WHERE (meta->>'name' = ANY(%s) OR meta->>'code' = ANY(%s))
         {"AND kind = %s" if kind else ""}
@@ -78,7 +78,7 @@ def keyword_search(tokens: list[str], topk: int, kind: str | None) -> list[dict]
         return []
     cond = " OR ".join(["text ILIKE %s"] * len(tokens))
     sql = f"""
-        SELECT id, kind, section, source, text, 0.0::float AS distance
+        SELECT id, kind, section, source, url, text, 0.0::float AS distance
         FROM chunks
         WHERE ({cond}) {"AND kind = %s" if kind else ""}
         LIMIT %s

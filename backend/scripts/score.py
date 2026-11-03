@@ -160,12 +160,36 @@ def main() -> None:
             lines.append(f"  - 实际：`{', '.join(m['got'][:3])}`")
         lines.append("")
 
+    from collections import Counter
+
+    lv = Counter(levels.get(x["id"], "miss") for x in answerable)
+
     report = "\n".join(lines)
     Path(args.out).write_text(report, encoding="utf-8")
 
+    # 给 Web 页面用的结构化结果
+    (ROOT / "eval" / "recall.json").write_text(
+        json.dumps(
+            {
+                "topk": args.topk,
+                "mode": "vector_only" if args.no_hybrid else "hybrid+rerank",
+                "overall": overall,
+                "hits": total_h,
+                "total": total_n,
+                "by_type": {t: {"hit": h, "n": n} for t, (h, n) in by_type.items()},
+                "by_leak": {
+                    "leak": {"hit": leak_h, "n": leak_n},
+                    "no_leak": {"hit": nl_h, "n": nl_n},
+                },
+                "levels": dict(lv),
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
     print("\n" + "=" * 50)
-    from collections import Counter
-    lv = Counter(levels.get(x["id"], "miss") for x in answerable)
     print(f"总召回率@{args.topk}: {overall:.1f}%  ({total_h}/{total_n})")
     print(f"  分级: exact={lv['exact']}  section={lv['section']}  source={lv['source']}  miss={lv['miss']}")
     for t, (h, n) in by_type.items():

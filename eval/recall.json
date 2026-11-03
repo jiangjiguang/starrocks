@@ -1,0 +1,36 @@
+{
+  "topk": 5,
+  "mode": "hybrid+rerank",
+  "overall": 100.0,
+  "hits": 30,
+  "total": 30,
+  "by_type": {
+    "fact": {
+      "hit": 18,
+      "n": 18
+    },
+    "error": {
+      "hit": 6,
+      "n": 6
+    },
+    "doc": {
+      "hit": 6,
+      "n": 6
+    }
+  },
+  "by_leak": {
+    "leak": {
+      "hit": 15,
+      "n": 15
+    },
+    "no_leak": {
+      "hit": 15,
+      "n": 15
+    }
+  },
+  "levels": {
+    "exact": 27,
+    "source": 2,
+    "section": 1
+  }
+}
