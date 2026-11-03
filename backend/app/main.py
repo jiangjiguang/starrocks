@@ -27,6 +27,8 @@ sys.path.insert(0, str(SCRIPTS))
 
 from answer import rag_answer  # noqa: E402
 
+from .content import build_sections  # noqa: E402
+
 app = FastAPI(title="rag-knowledge", version="0.1.0")
 
 
@@ -110,6 +112,16 @@ def _corpus_stats() -> dict:
             k = json.loads(line)["kind"]
             kinds[k] = kinds.get(k, 0) + 1
     return {"total": sum(kinds.values()), "by_kind": kinds}
+
+
+@app.get("/api/sections")
+def api_sections() -> dict:
+    """左侧导航 + 各页内容（目标/数据源/边界/DoD/设计/里程碑/优化列表）。"""
+    return {
+        "sections": build_sections(),
+        "dod": build_metrics()["dod"],
+        "corpus": _corpus_stats(),
+    }
 
 
 @app.get("/api/metrics")

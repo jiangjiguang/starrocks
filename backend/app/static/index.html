@@ -3,128 +3,175 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>rag-knowledge · StarRocks 文档助手</title>
+<title>rag-knowledge</title>
 <style>
   :root {
-    --bg: #f5f6f8;
-    --card: #fff;
-    --ink: #1a1d23;
+    --bg: #f6f7f9;
+    --panel: #fff;
+    --ink: #171a20;
     --muted: #6b7280;
     --line: #e6e8ec;
     --ok: #0f9d58;
-    --okbg: #e8f6ee;
+    --okbg: #e9f6ef;
     --bad: #d93025;
-    --badbg: #fceceb;
+    --badbg: #fcecea;
     --accent: #2d5bff;
+    --side: 248px;
   }
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body {
     margin: 0; background: var(--bg); color: var(--ink);
-    font: 15px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    font: 14.5px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
   }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 32px 20px 80px; }
 
-  header h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: -.3px; }
-  header p { margin: 0; color: var(--muted); font-size: 14px; }
-  .corpus { margin-top: 10px; font-size: 13px; color: var(--muted); }
-  .corpus b { color: var(--ink); }
+  .app { display: flex; min-height: 100vh; }
 
-  h2 { font-size: 15px; margin: 34px 0 14px; color: var(--muted); font-weight: 600;
-       letter-spacing: .5px; text-transform: uppercase; }
+  /* ---------- 左侧 ---------- */
+  aside {
+    width: var(--side); flex: 0 0 var(--side);
+    background: var(--panel); border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;
+  }
+  .brand { padding: 22px 20px 16px; border-bottom: 1px solid var(--line); }
+  .brand h1 { margin: 0; font-size: 17px; letter-spacing: -.3px; }
+  .brand p { margin: 4px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
 
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-  .metric { background: var(--card); border-radius: 12px; padding: 16px 16px 14px;
-            border: 1px solid var(--line); }
-  .metric .name { font-size: 13px; color: var(--muted); }
-  .metric .val { font-size: 26px; font-weight: 650; margin: 6px 0 2px; letter-spacing: -.5px; }
-  .metric .tgt { font-size: 12px; color: var(--muted); }
-  .metric .note { font-size: 12px; color: var(--muted); margin-top: 8px;
-                  border-top: 1px dashed var(--line); padding-top: 8px; }
+  nav { padding: 10px 10px; overflow-y: auto; flex: 1; }
+  .nav-item {
+    display: flex; align-items: center; gap: 9px;
+    padding: 9px 12px; border-radius: 9px; cursor: pointer;
+    font-size: 13.6px; color: #3b4250; user-select: none;
+    transition: background .12s;
+  }
+  .nav-item:hover { background: #f1f3f7; }
+  .nav-item.active { background: #eaf0ff; color: var(--accent); font-weight: 600; }
+  .nav-item .dot { width: 6px; height: 6px; border-radius: 50%; background: #cfd4dd; flex: 0 0 auto; }
+  .nav-item.active .dot { background: var(--accent); }
+
+  .sidefoot { padding: 14px 20px 18px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); line-height: 1.8; }
+  .sidefoot b { color: var(--ink); font-weight: 600; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 11px; margin-left: 4px; }
+  .pill.ok { background: var(--okbg); color: var(--ok); }
+  .pill.bad { background: var(--badbg); color: var(--bad); }
+
+  /* ---------- 右侧 ---------- */
+  main { flex: 1; min-width: 0; padding: 30px 40px 80px; }
+  .head { margin-bottom: 20px; }
+  .head h2 { margin: 0; font-size: 21px; letter-spacing: -.3px; }
+  .head p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; }
+  .card + .card { margin-top: 16px; }
+
+  /* 正文排版 */
+  .prose h1, .prose h2 { font-size: 17px; margin: 26px 0 10px; }
+  .prose h3 { font-size: 15px; margin: 22px 0 8px; }
+  .prose > :first-child { margin-top: 0; }
+  .prose p { margin: 10px 0; }
+  .prose ul, .prose ol { margin: 10px 0; padding-left: 20px; }
+  .prose li { margin: 4px 0; }
+  .prose ul.check { list-style: none; padding-left: 2px; }
+  .prose ul.check li { display: flex; gap: 8px; }
+  .prose ul.check .box { color: var(--accent); }
+  .prose blockquote {
+    margin: 14px 0; padding: 12px 16px; background: #f3f6ff;
+    border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; color: #2c3a5e;
+  }
+  .prose code {
+    background: #f1f3f7; padding: 1px 6px; border-radius: 5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px;
+  }
+  .prose table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 13px; }
+  .prose th, .prose td { border: 1px solid var(--line); padding: 8px 11px; text-align: left; vertical-align: top; }
+  .prose th { background: #fafbfc; font-weight: 600; }
+  .prose td.ok { color: var(--ok); font-weight: 600; }
+  .prose td.muted, .prose .muted { color: var(--muted); }
+
+  /* DoD 卡片 */
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 11px; margin-bottom: 20px; }
+  .metric { border: 1px solid var(--line); border-radius: 12px; padding: 14px 15px; }
+  .metric .name { font-size: 12.5px; color: var(--muted); }
+  .metric .val { font-size: 24px; font-weight: 650; margin: 4px 0 1px; letter-spacing: -.5px; }
+  .metric .tgt { font-size: 11.5px; color: var(--muted); }
   .metric.ok .val { color: var(--ok); }
   .metric.bad .val { color: var(--bad); }
-  .tag { float: right; font-size: 11px; padding: 2px 8px; border-radius: 99px; }
+  .metric .tag { float: right; font-size: 10.5px; padding: 1px 7px; border-radius: 99px; }
   .metric.ok .tag { background: var(--okbg); color: var(--ok); }
   .metric.bad .tag { background: var(--badbg); color: var(--bad); }
 
-  .askbox { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
-  .askrow { display: flex; gap: 10px; }
+  /* 提问 */
   textarea {
-    flex: 1; resize: vertical; min-height: 54px; padding: 12px 14px;
-    border: 1px solid var(--line); border-radius: 10px; font: inherit; outline: none;
+    width: 100%; resize: vertical; min-height: 62px; padding: 13px 15px;
+    border: 1px solid var(--line); border-radius: 11px; font: inherit; outline: none;
   }
   textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #2d5bff1a; }
-  button {
-    padding: 0 22px; border: 0; border-radius: 10px; background: var(--accent); color: #fff;
-    font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap;
+  .row { display: flex; gap: 10px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+  button.primary {
+    padding: 9px 22px; border: 0; border-radius: 10px; background: var(--accent);
+    color: #fff; font: inherit; font-weight: 600; cursor: pointer;
   }
-  button:disabled { opacity: .55; cursor: default; }
-  .chips { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+  button.primary:disabled { opacity: .5; cursor: default; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
   .chip { font-size: 12.5px; padding: 5px 11px; border-radius: 99px; cursor: pointer;
-          background: #eef1f6; color: #3d4655; border: 0; }
-  .chip:hover { background: #e2e7f0; }
+          background: #eef1f6; color: #3d4655; border: 0; font-family: inherit; }
+  .chip:hover { background: #e3e8f2; }
 
-  .answer { margin-top: 16px; background: var(--card); border: 1px solid var(--line);
-            border-radius: 14px; padding: 20px; }
-  .answer.hidden { display: none; }
-  .answer .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
-  .answer .body { margin: 8px 0 0; white-space: pre-wrap; word-break: break-word; }
-  .answer.refused .body { color: var(--bad); }
-  .meta { margin-top: 14px; font-size: 12px; color: var(--muted);
-          border-top: 1px solid var(--line); padding-top: 10px; }
+  .ans { margin-top: 16px; }
+  .ans .label { font-size: 11.5px; color: var(--muted); letter-spacing: .5px; text-transform: uppercase; }
+  .ans .body { margin-top: 7px; white-space: pre-wrap; word-break: break-word; font-size: 15px; }
+  .ans.refused .body { color: var(--bad); }
+  .meta { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
 
-  details { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
-  details summary { cursor: pointer; font-size: 13.5px; }
-  details .cid { font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-                 font-size: 12px; color: var(--muted); }
+  details { margin-top: 9px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 13px; }
+  details summary { cursor: pointer; font-size: 13px; }
+  details .cid { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; color: var(--muted); }
   details pre { white-space: pre-wrap; word-break: break-word; font-size: 12.5px;
-                background: #fafbfc; padding: 10px; border-radius: 8px; margin: 8px 0 0;
-                max-height: 300px; overflow: auto; }
+                background: #fafbfc; padding: 11px; border-radius: 8px; margin: 9px 0 0;
+                max-height: 280px; overflow: auto; }
   details a { font-size: 12px; color: var(--accent); text-decoration: none; }
 
-  .bad-list { margin-top: 10px; }
-  .bad-item { background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--bad);
-              border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; font-size: 13.5px; }
-  .bad-item .r { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
   .empty { color: var(--muted); font-size: 13px; }
-  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid #fff6;
-          border-top-color: #fff; border-radius: 50%; animation: s .7s linear infinite; vertical-align: -2px; }
+  .spin { display: inline-block; width: 13px; height: 13px; border: 2px solid #fff6;
+          border-top-color: #fff; border-radius: 50%; animation: s .7s linear infinite; }
   @keyframes s { to { transform: rotate(360deg); } }
+
+  @media (max-width: 860px) {
+    .app { flex-direction: column; }
+    aside { width: 100%; flex: none; height: auto; position: static; }
+    nav { display: flex; gap: 6px; overflow-x: auto; padding: 10px; }
+    .nav-item { white-space: nowrap; }
+    .sidefoot { display: none; }
+    main { padding: 20px 16px 60px; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="app">
 
-  <header>
-    <h1>rag-knowledge</h1>
-    <p>StarRocks 3.3 文档助手 · 答案带出处，查不到就明说</p>
-    <div class="corpus" id="corpus"></div>
-  </header>
-
-  <h2>DoD 达标情况</h2>
-  <div class="grid" id="metrics"><div class="empty">加载中…</div></div>
-
-  <h2>提问</h2>
-  <div class="askbox">
-    <div class="askrow">
-      <textarea id="q" placeholder="例如：日志文件最大能有多大？"></textarea>
-      <button id="go">提问</button>
+  <aside>
+    <div class="brand">
+      <h1>rag-knowledge</h1>
+      <p>StarRocks 文档助手<br/>答案带出处，查不到就明说</p>
     </div>
-    <div class="chips" id="chips"></div>
-  </div>
+    <nav id="nav"><div class="nav-item"><span class="dot"></span>加载中…</div></nav>
+    <div class="sidefoot" id="sidefoot"></div>
+  </aside>
 
-  <div class="answer hidden" id="answer">
-    <div class="label" id="ansLabel">回答</div>
-    <div class="body" id="ansBody"></div>
-    <div id="cites"></div>
-    <div class="meta" id="ansMeta"></div>
-  </div>
-
-  <h2>未通过的题（badcase）</h2>
-  <div class="bad-list" id="bad"><div class="empty">加载中…</div></div>
+  <main>
+    <div class="head">
+      <h2 id="title">加载中…</h2>
+      <p id="desc"></p>
+    </div>
+    <div id="panel"></div>
+  </main>
 
 </div>
 
 <script>
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
 const EXAMPLES = [
   "日志文件最大能有多大？",
   "错误码 1347 是什么",
@@ -133,95 +180,127 @@ const EXAMPLES = [
   "你的集群为什么变慢",
 ];
 
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c =>
-  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let SECTIONS = [];
+let DOD = [];
 
-async function loadMetrics() {
-  const r = await fetch("/api/metrics");
-  const d = await r.json();
+function metricCards() {
+  if (!DOD.length) return "";
+  return `<div class="grid">${DOD.map(m => `
+    <div class="metric ${m.pass ? "ok" : "bad"}">
+      <span class="tag">${m.pass ? "达标" : "未达标"}</span>
+      <div class="name">${esc(m.name)}</div>
+      <div class="val">${esc(m.actual)}</div>
+      <div class="tgt">目标 ${esc(m.target)}</div>
+    </div>`).join("")}</div>`;
+}
 
-  if (d.corpus && d.corpus.total) {
-    const k = d.corpus.by_kind || {};
-    document.getElementById("corpus").innerHTML =
-      `语料 <b>${d.corpus.total}</b> 块` +
-      (k.config ? ` · 配置项 ${k.config}` : "") +
-      (k.error_code ? ` · 错误码 ${k.error_code}` : "") +
-      (k.doc ? ` · 文档 ${k.doc}` : "");
-  }
+function askPanel() {
+  return `
+    <div class="card">
+      <textarea id="q" placeholder="例如：日志文件最大能有多大？"></textarea>
+      <div class="row">
+        <button class="primary" id="go">提问</button>
+        <span class="empty">⌘/Ctrl + Enter 快捷提交</span>
+      </div>
+      <div class="chips" id="chips">
+        ${EXAMPLES.map(t => `<button class="chip">${esc(t)}</button>`).join("")}
+      </div>
+    </div>
+    <div id="ans" class="card" style="display:none"></div>`;
+}
 
-  const box = document.getElementById("metrics");
-  if (!d.dod || !d.dod.length) { box.innerHTML = '<div class="empty">暂无评测数据，先跑 score.py 和 judge.py</div>'; }
-  else {
-    box.innerHTML = d.dod.map(m => `
-      <div class="metric ${m.pass ? "ok" : "bad"}">
-        <span class="tag">${m.pass ? "达标" : "未达标"}</span>
-        <div class="name">${esc(m.name)}</div>
-        <div class="val">${esc(m.actual)}</div>
-        <div class="tgt">目标 ${esc(m.target)}</div>
-        <div class="note">${esc(m.note)}</div>
-      </div>`).join("");
-  }
-
-  const bad = document.getElementById("bad");
-  const items = (d.judge && d.judge.bad) || [];
-  bad.innerHTML = items.length
-    ? items.map(b => `
-        <div class="bad-item">
-          <div>${esc(b.q)}</div>
-          <div class="r">${esc(b.type)} · ${b.latency_ms} ms ${b.reason ? "· " + esc(b.reason) : ""}</div>
-        </div>`).join("")
-    : '<div class="empty">没有未通过的题 🎉</div>';
+function bindAsk() {
+  const q = document.getElementById("q");
+  const go = document.getElementById("go");
+  go.onclick = ask;
+  q.addEventListener("keydown", e => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") ask(); });
+  document.querySelectorAll(".chip").forEach(el => {
+    el.onclick = () => { q.value = el.textContent; ask(); };
+  });
 }
 
 async function ask() {
   const q = document.getElementById("q").value.trim();
   if (!q) return;
   const btn = document.getElementById("go");
-  btn.disabled = true;
-  btn.innerHTML = '<span class="spin"></span>';
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
   try {
     const r = await fetch("/api/ask", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+      method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question: q, topk: 5 }),
     });
     const d = await r.json();
-    const box = document.getElementById("answer");
-    box.classList.remove("hidden");
-    box.classList.toggle("refused", d.refused);
-    document.getElementById("ansLabel").textContent = d.refused ? "拒答" : "回答";
-    document.getElementById("ansBody").textContent = d.answer;
-
-    document.getElementById("cites").innerHTML = d.citations.map(c => `
-      <details>
-        <summary>[${c.n}] ${esc(c.section)} <span class="cid">${esc(c.id)}</span></summary>
-        <pre>${esc(c.text)}</pre>
-        ${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noreferrer">查看原文 →</a>` : ""}
-      </details>`).join("");
-
-    document.getElementById("ansMeta").textContent =
-      `耗时 ${d.latency_ms} ms · 引用 ${d.citations.length} 条` +
-      (d.refused && d.reason ? ` · 原因：${d.reason}` : "");
+    const box = document.getElementById("ans");
+    box.style.display = "block";
+    box.innerHTML = `
+      <div class="ans ${d.refused ? "refused" : ""}">
+        <div class="label">${d.refused ? "拒答" : "回答"}</div>
+        <div class="body">${esc(d.answer)}</div>
+        ${d.citations.map(c => `
+          <details>
+            <summary>[${c.n}] ${esc(c.section)} <span class="cid">${esc(c.id)}</span></summary>
+            <pre>${esc(c.text)}</pre>
+            ${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noreferrer">查看原文 →</a>` : ""}
+          </details>`).join("")}
+        <div class="meta">耗时 ${d.latency_ms} ms · 引用 ${d.citations.length} 条${d.refused && d.reason ? " · 原因：" + esc(d.reason) : ""}</div>
+      </div>`;
   } catch (e) {
-    document.getElementById("answer").classList.remove("hidden");
-    document.getElementById("ansBody").textContent = "请求失败：" + e;
+    document.getElementById("ans").style.display = "block";
+    document.getElementById("ans").textContent = "请求失败：" + e;
   } finally {
-    btn.disabled = false;
-    btn.textContent = "提问";
+    btn.disabled = false; btn.textContent = "提问";
   }
 }
 
-document.getElementById("go").onclick = ask;
-document.getElementById("q").addEventListener("keydown", (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") ask();
-});
-document.getElementById("chips").innerHTML = EXAMPLES
-  .map(t => `<button class="chip">${esc(t)}</button>`).join("");
-document.querySelectorAll(".chip").forEach(el => {
-  el.onclick = () => { document.getElementById("q").value = el.textContent; ask(); };
-});
+function show(id) {
+  const s = SECTIONS.find(x => x.id === id);
+  if (!s) return;
+  document.querySelectorAll(".nav-item").forEach(el =>
+    el.classList.toggle("active", el.dataset.id === id));
+  document.getElementById("title").textContent = s.title;
+  document.getElementById("desc").textContent = s.desc || "";
 
-loadMetrics();
+  const panel = document.getElementById("panel");
+  if (s.kind === "ask") {
+    panel.innerHTML = askPanel();
+    bindAsk();
+  } else {
+    const head = id === "dod" ? metricCards() : "";
+    panel.innerHTML = `<div class="card prose">${head}${s.html}</div>`;
+  }
+  history.replaceState(null, "", "#" + id);
+}
+
+function render(data) {
+  SECTIONS = data.sections || [];
+  DOD = data.dod || [];
+
+  document.getElementById("nav").innerHTML = SECTIONS.map(s =>
+    `<div class="nav-item" data-id="${s.id}"><span class="dot"></span>${esc(s.title)}</div>`).join("");
+  document.querySelectorAll(".nav-item").forEach(el => {
+    el.onclick = () => show(el.dataset.id);
+  });
+
+  const c = data.corpus || {};
+  const passed = DOD.filter(m => m.pass).length;
+  if (c.total) {
+    const k = c.by_kind || {};
+    document.getElementById("sidefoot").innerHTML = `
+      语料 <b>${c.total}</b> 块<br/>
+      配置项 ${k.config || 0} · 错误码 ${k.error_code || 0} · 文档 ${k.doc || 0}<br/>
+      DoD <b>${passed}/${DOD.length}</b> 达标
+      <span class="pill ${passed === DOD.length ? "ok" : "bad"}">${passed === DOD.length ? "全绿" : "有未达标"}</span>`;
+  }
+
+  const hash = location.hash.replace("#", "");
+  show(SECTIONS.some(s => s.id === hash) ? hash : "ask");
+}
+
+fetch("/api/sections").then(r => r.json()).then(render).catch(e => {
+  document.getElementById("nav").innerHTML = '<div class="nav-item">加载失败</div>';
+  document.getElementById("title").textContent = "无法连接后端";
+  document.getElementById("desc").textContent = String(e);
+});
 </script>
 </body>
 </html>
